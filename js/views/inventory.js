@@ -196,6 +196,7 @@ async function renderDetail(container, id) {
       ${fact('Opened', item.opened ? (item.openedAt ? `Yes — ${esc(fmtDate(String(item.openedAt).slice(0, 10)))}` : 'Yes') : 'No')}
       ${item.medName ? fact('Medication', esc(item.medName)) : ''}
       ${item.insulinType ? fact('Insulin type', esc(insulinLabel(item.insulinType))) : ''}
+      ${item.kind === 'insulin' && Number(item.warmHours) > 0 ? fact('Out of the fridge so far', `${esc(fmtNum(item.warmHours / 24, 1))} days`) : ''}
       ${perFacts}${totalFacts}
     </dl>
     ${howTo.length ? `<section class="card"><h2>📖 How to use</h2>${howTo.map((g) =>

@@ -91,6 +91,7 @@ const REPAIR = {
       if (!d) notes.push(`"${show(r.name)}": the ${word} "${show(r[k])}" can't be read and is left blank. Please check it.`);
       r[k] = d;
     }
+    f.number(r, 'warmHours', 'time out of the fridge');
     if (!isObj(r.perUnit)) { if (!isBlank(r.perUnit)) f.lost.push('amount per unit'); r.perUnit = {}; }
     else {
       const pu = { ...r.perUnit };

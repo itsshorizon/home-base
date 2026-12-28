@@ -6,6 +6,8 @@ import { fmtNum, fmtQty } from './format.js';
 export const DEFAULT_SETTINGS = {
   rationPct: 100, waterGalPerPersonDay: 1, stoveHoursPerDay: 1, peopleOverride: null,
   insulinUnitsOverride: null, gridDown: false, gridDownSince: null, insulinCooling: false,
+  insulinWarmSince: null, // when the current warm spell started; earlier ones are saved on each item as warmHours
+ 
   whPerDay: 0, tpRollsPerPersonWeek: 1.5, targetDays: 30, redBelowDays: 14, greenAtDays: 30,
   apiKey: '', aiModel: 'claude-opus-5-5', lastBackupAt: null, installBannerDismissed: false,
   dismissedWeakSpots: [], // ids of info-level weak spots the user hid (red and amber can't be hidden)
@@ -88,15 +90,63 @@ export function usableItems(items, settings, now) {
 const roomLife = (it) => roomTempDays(it); // days this item lasts out of the fridge
 const openLife = (it) => roomTempDays({ ...it, opened: true }); // days it lasts once opened, fridge or not
 
-// Shortest room-temperature life among the insulin you hold: the first type that heat will ruin.
-export function insulinRoomLifeDays(items, settings, now) {
-  const ins = usableItems(items, { ...settings, gridDown: false }, now).filter((i) => i.kind === 'insulin');
-  if (!ins.length) return null;
-  return Math.min(...ins.map(roomLife));
+// ---------- time insulin has spent warm ----------
+// Labels count warm days as one running total, so putting insulin back in the fridge does not start it over.
+//   settings.insulinWarmSince  start of the warm spell going on now (null = insulin is cold)
+//   item.warmHours             total from warm spells that already ended
+const DAY_MS = 86400000;
+
+// When the current warm spell began, in ms, or null if insulin is cold right now.
+function warmStart(settings) {
+  if (!settings.gridDown || settings.insulinCooling) return null;
+  // An outage that began before the app kept insulinWarmSince: count from when the power went out.
+  const t = new Date(settings.insulinWarmSince || settings.gridDownSince || NaN).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
+// Hours of the current warm spell that count against this item. Once it is opened, its in-use days (openedAt) take
+// over from the start of that day, so those hours are not counted twice.
+function currentWarmHours(it, settings, now) {
+  const start = warmStart(settings);
+  if (start === null) return 0;
+  const openedMs = it.opened ? localMidnight(it.openedAt, 0) : null;
+  const end = openedMs === null ? now.getTime() : Math.min(now.getTime(), openedMs);
+  return Math.max(0, (end - start) / 3.6e6);
+}
+
+// All the warm time on an item so far, in days.
+export function insulinWarmDays(it, settings, now) {
+  return (Math.max(0, num(it.warmHours)) + currentWarmHours(it, settings, now)) / 24;
+}
+
+// The insulin heat will ruin first: { life, warm, left } in days, or null if you hold none.
+export function insulinHeat(items, settings, now) {
+  const ins = usableItems(items, { ...settings, gridDown: false }, now).filter((i) => i.kind === 'insulin')
+    .map((i) => { const life = roomLife(i); const warm = insulinWarmDays(i, settings, now); return { life, warm, left: Math.max(0, life - warm) }; });
+  return ins.length ? ins.reduce((a, b) => (b.left < a.left ? b : a)) : null;
+}
+
+// Flip "Power is out" ({ gridDown }) or "Keeping insulin cool" ({ insulinCooling }).
+// Returns { settings, items }: the settings to save, and the insulin items whose warm time must be saved with them.
+export function outageChange(change, items, settings, now) {
+  const iso = now.toISOString();
+  const bank = () => (items || []).filter((i) => i.kind === 'insulin' && currentWarmHours(i, settings, now) > 0)
+    .map((i) => ({ ...i, warmHours: insulinWarmDays(i, settings, now) * 24 }));
+  const none = { settings: {}, items: [] };
+  if (change.gridDown !== undefined) {
+    if (!!change.gridDown === !!settings.gridDown) return none; // already so: don't restart the clocks
+    // "Keeping insulin cool" always starts off, so a switch left on last time can't hide warm days in this outage.
+    return change.gridDown
+      ? { settings: { gridDown: true, gridDownSince: iso, insulinCooling: false, insulinWarmSince: iso }, items: [] }
+      : { settings: { gridDown: false, gridDownSince: null, insulinCooling: false, insulinWarmSince: null }, items: bank() };
+  }
+  if (!settings.gridDown || !!change.insulinCooling === !!settings.insulinCooling) return none;
+  return change.insulinCooling
+    ? { settings: { insulinCooling: true, insulinWarmSince: null }, items: bank() }
+    : { settings: { insulinCooling: false, insulinWarmSince: iso }, items: [] };
 }
 
 // ---------- when does each item stop being usable? ----------
-const DAY_MS = 86400000;
 
 // Local midnight at the START of an ISO date, plus `addDays` calendar days (safe across clock changes).
 function localMidnight(iso, addDays) {
@@ -122,12 +172,16 @@ export function usableFor(it, settings, now) {
 
   if (it.kind === 'insulin') {
     // Opened insulin has an in-use limit even in the fridge. No date, or a date in the future: start counting now.
+    // Warm days from before it was opened come off that limit.
+    const warm = insulinWarmDays(it, settings, now);
     if (it.opened) {
-      const life = openLife(it);
-      const inUseEnd = localMidnight(it.openedAt, life);
-      limit(Math.min(life, inUseEnd === null ? life : (inUseEnd - nowMs) / DAY_MS), 'opened');
+      const life = openLife(it) - warm;
+      const inUseEnd = localMidnight(it.openedAt, openLife(it));
+      limit(Math.min(life, inUseEnd === null ? life : (inUseEnd - nowMs) / DAY_MS - warm), 'opened');
     }
-    if (settings.gridDown && !settings.insulinCooling) limit(roomLife(it) - hours / 24, 'heat');
+    // In a warm spell the days keep running out. Back in the fridge they stop, unless they are already used up.
+    const left = roomLife(it) - warm;
+    if ((settings.gridDown && !settings.insulinCooling) || left <= 0) limit(left, 'heat');
   } else if (settings.gridDown) {
     if (it.storage === 'fridge') limit((FRIDGE_SAFE_HOURS - hours) / 24, 'fridge');
     if (it.storage === 'freezer') limit((FREEZER_SAFE_HOURS - hours) / 24, 'freezer');
@@ -264,7 +318,7 @@ const range = (nums) => {
 };
 
 // `lots` is every insulin lot, sorted by limit. Days are the LOWER of the two types, since one cannot replace the other.
-function insulinSupply(lots, { rates, backup }, settings) {
+function insulinSupply(lots, { rates, backup }, settings, now) {
   const notes = []; const parts = []; const lost = [];
   const bothUsed = rates.rapid.length > 0 && rates.long.length > 0;
   for (const key of ['rapid', 'long']) {
@@ -280,7 +334,8 @@ function insulinSupply(lots, { rates, backup }, settings) {
     const u = useUp(mine.map((l) => {
       if (l.it.opened) return l; // its clock is already running, see usableFor
       const each = l.supply / Number(l.it.qty); const whole = Math.floor(Number(l.it.qty)); const bit = l.supply - whole * each;
-      const get = (units) => deliverable(units, l.it.unit, openLife(l.it), rates[key]);
+      const life = Math.max(1e-6, openLife(l.it) - insulinWarmDays(l.it, settings, now)); // warm days are already gone
+      const get = (units) => deliverable(units, l.it.unit, life, rates[key]);
       return { ...l, good: Math.min(l.supply, whole * get(each) + (bit > each * 1e-9 ? get(bit) : 0)) };
     }), daily);
     parts.push({
@@ -303,8 +358,10 @@ function insulinSupply(lots, { rates, backup }, settings) {
   const heat = lost.filter((x) => x.reason === 'heat');
   if (heat.length) {
     notes.unshift(`Limited by heat: insulin out of the fridge lasts ~${range(heat.map((x) => roomLife(x.lot.it)))} days.`);
-    notes.push('Keep it at fridge temperature (36 to 46°F) to remove this limit.');
+    if (heat.some((x) => x.lot.limit.days > 0)) notes.push('Keep it at fridge temperature (36 to 46°F) to stop the count.');
   }
+  const warmest = Math.max(0, ...lots.map((l) => insulinWarmDays(l.it, settings, now)));
+  if (warmest >= 1) notes.push(`Up to ${fmtNum(warmest, 1)} days out of the fridge so far. Those days stay used up, even after it is cold again.`);
   if (parts.some((p) => p.backup)) notes.push('Long-acting insulin is the pump backup, so it is not counted in these days.');
   if (lots.some((l) => !l.it.insulinType || l.it.insulinType === 'other')) {
     notes.push('Some insulin has no type set, so it is counted as rapid-acting. Set the type to make this right.');
@@ -421,7 +478,7 @@ export function computeRunway(items, people, pets, settingsIn, now) {
   const resources = defs.map(({ stock, share = 1, ...r }) => {
     let out;
     if (r.key === 'insulin') {
-      const { lost, ...ins } = insulinSupply(stock, insulinNeeds(t1d, settings.insulinUnitsOverride), settings);
+      const { lost, ...ins } = insulinSupply(stock, insulinNeeds(t1d, settings.insulinUnitsOverride), settings, now);
       out = { ...r, ...ins, critical: true };
       if (lost.some((x) => x.reason === 'heat')) out.capped = true;
     } else {

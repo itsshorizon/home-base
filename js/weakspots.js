@@ -2,7 +2,7 @@
 // (no CO detector, no backup insulin for a pump, no can opener...).
 // PURE: no DOM, no IndexedDB, and no Date.now(). `now` is always passed in. Imports cleanly in Node.
 import { roomTempDays, LONG_ACTING } from './categories.js';
-import { usableItems, DEFAULT_SETTINGS } from './runway.js';
+import { usableItems, usableFor, insulinWarmDays, DEFAULT_SETTINGS } from './runway.js';
 import { daysUntil } from './format.js';
 
 export const SEVERITY_ORDER = { red: 0, amber: 1, info: 2 };
@@ -30,6 +30,8 @@ export function computeWeakSpots(items, people, pets, settingsIn, runway, now) {
   // Same filtering as the runway (qty > 0 and not expired). Food-spoilage rules for grid-down
   // don't apply to "do I own a CO detector / glucagon", so presence checks ignore grid-down mode.
   const usable = usableItems(items || [], { ...settings, gridDown: false }, now);
+  // Insulin past its warm or in-use limit is still on the shelf, but it is no backup.
+  const good = (i) => usableFor(i, settings, now).days > 0;
   const has = (kind) => usable.some((i) => i.kind === kind);
 
   const t1dPeople = people.filter((p) => p && p.t1d);
@@ -40,7 +42,7 @@ export function computeWeakSpots(items, people, pets, settingsIn, runway, now) {
   const add = (w) => out.push(w);
 
   // ---- Type 1 diabetes ----
-  if (pumpUsers.length && !usable.some((i) => i.kind === 'insulin' && LONG_ACTING.includes(i.insulinType))) {
+  if (pumpUsers.length && !usable.some((i) => i.kind === 'insulin' && LONG_ACTING.includes(i.insulinType) && good(i))) {
     add(addRule('pump-no-basal', 'red', 'Pump backup: no long-acting insulin',
       'If the pump fails you need long-acting insulin and a way to inject it (Lantus, Basaglar, Levemir, Toujeo, Tresiba or Humulin N). Ask your diabetes team how much to keep for backup.',
       't1d', 'insulin', 'Add long-acting insulin', 't1d-pump-failure'));
@@ -94,9 +96,9 @@ export function computeWeakSpots(items, people, pets, settingsIn, runway, now) {
     .map((i) => {
       const limit = roomTempDays({ ...i, opened: true });
       const d = daysUntil(i.openedAt, now);
-      return { i, limit, age: d === null ? null : -d };
+      return { i, limit, age: d === null ? null : -d, warm: insulinWarmDays(i, settings, now) };
     })
-    .filter((x) => x.age !== null && x.age >= x.limit)
+    .filter((x) => x.age !== null && !good(x.i))
     .sort((a, b) => (b.age - b.limit) - (a.age - a.limit));
   if (old.length) {
     const top = old[0];
@@ -105,9 +107,24 @@ export function computeWeakSpots(items, people, pets, settingsIn, runway, now) {
       title: old.length === 1
         ? `${top.i.name}: opened ${top.age} days ago, at or past its in-use limit`
         : `${old.length} insulin items are at or past their in-use limit`,
-      detail: old.map((x) => `${x.i.name}: opened ${x.age} days ago, limit ${x.limit} days`).join('. ')
+      detail: old.map((x) => `${x.i.name}: opened ${x.age} days ago${x.warm >= 0.1 ? ` after ${x.warm.toFixed(1)} days out of the fridge` : ''}, limit ${x.limit} days`).join('. ')
         + '. Check your package insert; use an unopened one instead.',
       fix: { label: 'Open item', href: `#/item/${top.i.id}` },
+      howto: { label: 'How-to', href: guideHref('t1d-insulin-storage'), guide: 't1d-insulin-storage' },
+    });
+  }
+
+  // Insulin whose days out of the fridge are used up, opened or not. (Opened with a date is covered above.)
+  const warmed = usable.filter((i) => i.kind === 'insulin' && !(i.opened && i.openedAt) && !good(i));
+  if (warmed.length) {
+    add({
+      id: 'insulin-warm-old', severity: 'amber',
+      title: warmed.length === 1
+        ? `${warmed[0].name}: too many days out of the fridge`
+        : `${warmed.length} insulin items spent too many days out of the fridge`,
+      detail: warmed.map((i) => `${i.name}: ${insulinWarmDays(i, settings, now).toFixed(1)} days, limit ${roomTempDays(i)} days`).join('. ')
+        + '. The app no longer counts it. Check your package insert and replace it.',
+      fix: { label: 'Open item', href: `#/item/${warmed[0].id}` },
       howto: { label: 'How-to', href: guideHref('t1d-insulin-storage'), guide: 't1d-insulin-storage' },
     });
   }

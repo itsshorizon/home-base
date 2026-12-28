@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_SETTINGS, computeRunway, shoppingList, statusFor, defaultKcal, defaultProteinG,
-  FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, insulinRoomLifeDays, usableItems,
+  FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, insulinHeat, insulinWarmDays, outageChange, usableItems,
 } from '../js/runway.js';
 
 const NOW = new Date('2026-11-01T12:00:00');
@@ -247,7 +247,7 @@ test('A2. spec case: one long-lasting pen does not stretch the other vials in an
   near(r.days, 28);
   assert.equal(r.capped, true);
   assert.match(r.note, /Limited by heat: insulin out of the fridge lasts ~28 days/);
-  assert.equal(insulinRoomLifeDays([insulin(9), pen], DEFAULT_SETTINGS, NOW), 28);
+  assert.equal(insulinHeat([insulin(9), pen], DEFAULT_SETTINGS, NOW).life, 28);
   near(ins([insulin(9), pen], { ...down, insulinCooling: true }).days, 9000 / 40);
 });
 
