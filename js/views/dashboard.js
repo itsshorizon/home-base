@@ -1,7 +1,7 @@
 // Dashboard: bottleneck hero, grid-down card, sliders, runway bars, expiring items, shopping list.
-import { getAll, getSettings, saveSettings } from '../db.js';
+import { getAll, getSettings, saveSettings, changeOutage } from '../db.js';
 import {
-  computeRunway, shoppingList, FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, gridDownHours, insulinRoomLifeDays,
+  computeRunway, shoppingList, FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, gridDownHours, insulinHeat, outageChange,
 } from '../runway.js';
 import { fmtDays, fmtNum, daysUntil, esc, fmtHM } from '../format.js';
 import { queueCounts } from '../queue.js';
@@ -183,11 +183,12 @@ function paintGrid() {
   const { settings, items, now } = S;
   const el = $('d-grid');
   const hours = gridDownHours(settings, now);
+  const heat = insulinHeat(items, settings, now);
+  const warmText = heat && `${fmtNum(heat.warm, 1)} of ~${heat.life} days`;
   let html = `<h2>Grid-down mode</h2>${toggleHtml('t-grid', 'Power is out', settings.gridDown)}`;
   if (settings.gridDown) {
     const fridgeLeft = FRIDGE_SAFE_HOURS - hours;
     const freezerLeft = FREEZER_SAFE_HOURS - hours;
-    const life = insulinRoomLifeDays(items, settings, now);
     html += `<ul class="countdowns">
       <li class="muted">Power out for ${esc(fmtHM(hours))}</li>
       <li class="${fridgeLeft > 0 ? 'ok' : 'bad'}">${fridgeLeft > 0
@@ -196,15 +197,29 @@ function paintGrid() {
       <li class="${freezerLeft > 0 ? 'ok' : 'bad'}">${freezerLeft > 0
         ? `Freezer (full): ${Math.floor(freezerLeft)}h left`
         : `Freezer: discard (unsafe after ${FREEZER_SAFE_HOURS} h)`}</li>
-      ${life !== null ? `<li>${settings.insulinCooling
-        ? 'Insulin: kept at fridge temperature, so the room-temperature limit is off'
-        : `Insulin out of fridge: day ${Math.floor(hours / 24) + 1} of ~${life} (your shortest-lasting type)`}</li>` : ''}
+      ${heat ? `<li>${settings.insulinCooling
+        ? `Insulin: kept at fridge temperature, so the warm count is paused at ${warmText}`
+        : `Insulin out of the fridge: ${warmText} used (the first to run out)`}</li>` : ''}
     </ul>
     ${toggleHtml('t-cool', 'Keeping insulin cool', settings.insulinCooling)}
     <p class="muted small">Turn this on only if your insulin stays at 36 to 46°F, like in a fridge or a cooler, and never freezes. A Frio pouch keeps it at room temperature, so the day limit still counts. <a href="#/guide/t1d-insulin-storage">How to store insulin</a></p>
     <p class="muted small">Food safety limits: USDA/FoodSafety.gov (fridge 4 h, full freezer 48 h; a half-full freezer is closer to 24 h). Fridge and freezer food leaves your totals after those limits. Insulin room-temperature days come from manufacturer labeling: check your own package insert.</p>`;
+  } else if (heat && heat.warm >= 1 / 24) {
+    html += `<p class="muted small">Insulin has already spent time out of the fridge: ${warmText} used on the first to run out. The app keeps counting those days. If a number is wrong, <a href="#/inventory?cat=t1d">edit the item</a>.</p>`;
   }
   el.innerHTML = html;
+}
+
+// Both switches save insulin warm time together with the setting (see outageChange in runway.js).
+async function flipOutage(change) {
+  const mine = S;
+  flushSave();
+  try {
+    const { items, settings } = await changeOutage((all, saved) => outageChange(change, all, saved, new Date()));
+    mine.items = items;
+    for (const k of ['gridDown', 'gridDownSince', 'insulinCooling', 'insulinWarmSince']) mine.settings[k] = settings[k];
+  } catch (e) { toast(`Could not save: ${e.message}`); }
+  if (S === mine) repaint(); // after an error this puts the switch back
 }
 
 function sliderRow(id, label, min, max, step, value, unit, resetKey) {
@@ -369,17 +384,9 @@ function onClick(e) {
 function onChange(e) {
   const id = e.target.id;
   if (id === 't-grid') {
-    const on = e.target.checked;
-    S.settings.gridDown = on;
-    S.settings.gridDownSince = on ? new Date().toISOString() : null;
-    queueSave({ gridDown: S.settings.gridDown, gridDownSince: S.settings.gridDownSince });
-    flushSave();
-    repaint();
+    flipOutage({ gridDown: e.target.checked });
   } else if (id === 't-cool') {
-    S.settings.insulinCooling = e.target.checked;
-    queueSave({ insulinCooling: e.target.checked });
-    flushSave();
-    repaint();
+    flipOutage({ insulinCooling: e.target.checked });
   }
 }
 

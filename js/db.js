@@ -161,6 +161,24 @@ export async function saveSettings(partial) {
   await done(tx);
 }
 
+// Flip an outage switch. `work(items, settings)` returns { items, settings } to save. Reading and writing happen in one
+// all-or-nothing step, so insulin warm time can't be lost or counted twice.
+export async function changeOutage(work) {
+  let result = null;
+  await atomic(['items', 'settings'], async (tx) => {
+    const items = tx.objectStore('items'); const st = tx.objectStore('settings');
+    const [all, rows] = await Promise.all([wrap(items.getAll()), wrap(st.getAll())]);
+    const before = { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+    const out = work(all, before);
+    const updatedAt = new Date().toISOString();
+    for (const it of out.items) items.put({ ...it, updatedAt });
+    for (const [key, value] of Object.entries(out.settings)) st.put({ key, value, updatedAt });
+    const byId = new Map(out.items.map((i) => [i.id, i]));
+    result = { items: all.map((i) => byId.get(i.id) || i), settings: { ...before, ...out.settings } };
+  });
+  return result;
+}
+
 export async function exportAll() {
   const db = await openDB();
   // readStores leaves the API key out: backups get AirDropped and emailed.

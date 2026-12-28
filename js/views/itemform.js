@@ -41,7 +41,7 @@ function blankVals(category = 'food', kind) {
   const k = kind && KINDS[kind] && KINDS[kind].category === category ? kind : defaultKindFor(category);
   return {
     category, kind: k, name: '', qty: '1', unit: '', storage: 'pantry', location: '', expires: '', opened: false, openedAt: '', pack: '',
-    notes: '', instructions: '', medName: '', insulinType: 'other', perUnit: {}, bleachOz: '', bleachPct: '6',
+    notes: '', instructions: '', medName: '', insulinType: 'other', warmDays: '', perUnit: {}, bleachOz: '', bleachPct: '6',
   };
 }
 
@@ -53,6 +53,7 @@ function valsFromItem(item) {
     storage: item.storage || 'pantry', location: item.location || '', expires: item.expires || '', opened: !!item.opened, openedAt: item.openedAt ? String(item.openedAt).slice(0, 10) : '', pack: item.pack || '',
     notes: item.notes || '', instructions: item.instructions || '', medName: item.medName || '',
     insulinType: item.insulinType || 'other', perUnit: pu,
+    warmDays: Number(item.warmHours) > 0 ? String(Math.round((item.warmHours / 24) * 10) / 10) : '',
     bleachOz: item.bleachOz !== undefined ? String(item.bleachOz) : '', bleachPct: item.bleachPct || '6',
   };
 }
@@ -113,6 +114,10 @@ export function mountItemForm(root, opts) {
       html += `<label class="field"><span>Insulin type</span><select data-f="insulinType">
         ${Object.keys(ROOM_TEMP_DAYS).map((key) => opt(key, `${ROOM_TEMP_LABELS[key]} · ${ROOM_TEMP_DAYS[key]} days out of fridge`, key === v.insulinType)).join('')}
         </select><small class="hint">Room-temperature days are from manufacturer labeling and differ for vials vs pens. Check your own package insert.</small></label>`;
+    }
+    if (v.kind === 'insulin') {
+      html += `<label class="field"><span>Days already out of the fridge</span><input type="number" inputmode="decimal" step="any" min="0" data-f="warmDays" value="${esc(v.warmDays)}" placeholder="0">
+        <small class="hint">Only days before it was opened. Power outages are added for you when the power comes back. Add new vials as a separate item so old and new don't mix.</small></label>`;
     }
     if (v.kind === 'insulin' && v.opened) {
       html += `<label class="field"><span>Opened on</span><input type="date" data-f="openedAt" value="${esc(v.openedAt)}">
@@ -215,7 +220,7 @@ export function mountItemForm(root, opts) {
     const name = el.dataset.f;
     if (!name || name === 'category' || name === 'kind') return;
     F.vals[name] = el.type === 'checkbox' ? el.checked : el.value;
-    if (['unit', 'storage', 'instructions', 'name'].includes(name)) F.touched.add(name);
+    if (['unit', 'storage', 'instructions', 'name', 'warmDays'].includes(name)) F.touched.add(name);
     if (name === 'expires' && F.hints.expires) { F.hints.expires = ''; paintHints(); }
     if (name === 'opened') {
       // remember the day it was opened (insulin shows an editable date; everything else just keeps it quietly)
@@ -324,6 +329,9 @@ export function mountItemForm(root, opts) {
       insulinType: v.kind === 'insulin' ? v.insulinType : '',
       perUnit, photoId: (existing && existing.photoId) ?? (opts.extra && opts.extra.photoId) ?? null,
     };
+    // Keep the exact saved hours unless this box was changed: it shows a rounded number.
+    if (v.kind !== 'insulin') delete item.warmHours;
+    else if (F.touched.has('warmDays')) item.warmHours = Math.max(0, Number(v.warmDays) || 0) * 24;
     if (v.pack) item.pack = v.pack; else delete item.pack; // Auto = no field at all, never an empty string
     if (v.opened && v.openedAt) item.openedAt = v.openedAt; else delete item.openedAt;
     delete item.bleachOz; delete item.bleachPct;
