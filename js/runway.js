@@ -1,6 +1,7 @@
 // Runway engine: how many days can the household last on what it has?
 // PURE: no DOM, no IndexedDB, and no Date.now(). `now` is always passed in.
-import { ROOM_TEMP_DAYS } from './categories.js';
+import { roomTempDays, LONG_ACTING } from './categories.js';
+import { fmtNum, fmtQty } from './format.js';
 
 export const DEFAULT_SETTINGS = {
   rationPct: 100, waterGalPerPersonDay: 1, stoveHoursPerDay: 1, peopleOverride: null,
@@ -84,11 +85,114 @@ export function usableItems(items, settings, now) {
   });
 }
 
-// Longest room-temperature life among the insulin you hold (all of it warms at once).
+const roomLife = (it) => roomTempDays(it); // days this item lasts out of the fridge
+const openLife = (it) => roomTempDays({ ...it, opened: true }); // days it lasts once opened, fridge or not
+
+// Shortest room-temperature life among the insulin you hold: the first type that heat will ruin.
 export function insulinRoomLifeDays(items, settings, now) {
   const ins = usableItems(items, { ...settings, gridDown: false }, now).filter((i) => i.kind === 'insulin');
   if (!ins.length) return null;
-  return Math.max(...ins.map((i) => ROOM_TEMP_DAYS[i.insulinType || 'other'] ?? ROOM_TEMP_DAYS.other));
+  return Math.min(...ins.map(roomLife));
+}
+
+// ---------- when does each item stop being usable? ----------
+const DAY_MS = 86400000;
+
+// Local midnight at the START of an ISO date, plus `addDays` calendar days (safe across clock changes).
+function localMidnight(iso, addDays) {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(iso ?? ''));
+  if (!m) return null;
+  // A month with no day counts only up to the start of that month (the lower number, and what usableItems does).
+  if (!m[3]) return new Date(Number(m[1]), Number(m[2]) - 1, 1).getTime();
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + addDays).getTime();
+}
+
+// Days from `now` until an item can no longer be used, and why. The earliest limit wins.
+//   days    Infinity when nothing limits it; 0 or less means it is already past its limit
+//   reason  'expires' | 'opened' | 'heat' | 'fridge' | 'freezer' | null
+export function usableFor(it, settings, now) {
+  let days = Infinity; let reason = null;
+  const limit = (d, why) => { if (d < days) { days = d; reason = why; } };
+  const nowMs = now.getTime();
+  const hours = gridDownHours(settings, now);
+
+  // Usable through the expiry date, so it ends at the midnight after it.
+  const end = localMidnight(it.expires, 1);
+  if (end !== null) limit((end - nowMs) / DAY_MS, 'expires');
+
+  if (it.kind === 'insulin') {
+    // Opened insulin has an in-use limit even in the fridge. No date, or a date in the future: start counting now.
+    if (it.opened) {
+      const life = openLife(it);
+      const inUseEnd = localMidnight(it.openedAt, life);
+      limit(Math.min(life, inUseEnd === null ? life : (inUseEnd - nowMs) / DAY_MS), 'opened');
+    }
+    if (settings.gridDown && !settings.insulinCooling) limit(roomLife(it) - hours / 24, 'heat');
+  } else if (settings.gridDown) {
+    if (it.storage === 'fridge') limit((FRIDGE_SAFE_HOURS - hours) / 24, 'fridge');
+    if (it.storage === 'freezer') limit((FREEZER_SAFE_HOURS - hours) / 24, 'freezer');
+  }
+  return { days, reason };
+}
+
+// Use up `lots` at a steady `daily` rate, always taking the one that goes bad soonest. That order gives the most
+// days possible, so the real number can only be lower if you use things out of order.
+// `lots` = [{ it, supply, limit: { days, reason } }], already sorted by limit.days.
+// `good` (insulin only) is the part of `supply` you can use before the vials' own after-opening limits.
+function useUp(lots, daily) {
+  let t = 0; let wasted = 0;
+  const lost = []; // [{ lot, amount, reason }]
+  let supply = 0; // what is still good right now
+  const lose = (lot, amount, reason) => {
+    if (amount > lot.supply * 1e-9) { lost.push({ lot, amount, reason }); wasted += amount; }
+  };
+  for (const lot of lots) {
+    const good = lot.good ?? lot.supply;
+    const used = Math.min(good, Math.max(0, lot.limit.days - t) * daily);
+    if (lot.limit.days > 0) supply += lot.supply;
+    t += used / daily;
+    const reached = used / good; // share of this lot that gets opened before its date
+    lose(lot, (1 - reached) * lot.supply, lot.limit.reason);
+    lose(lot, reached * (lot.supply - good), 'inUse');
+  }
+  // Nothing wasted: plain division, so there is no rounding drift.
+  return { supply, wasted, lost, days: wasted > 0 ? t : supply / daily };
+}
+
+const WASTE_REASONS = ['heat', 'opened', 'expires', 'fridge', 'freezer'];
+const WASTE_VERB = { // [one, several]
+  heat: ['passes its room-temperature limit', 'pass their room-temperature limit'],
+  opened: ['passes its limit for opened insulin', 'pass their limit for opened insulin'],
+  expires: ['expires', 'expire'],
+  fridge: ['spoils in a fridge with no power', 'spoil in a fridge with no power'],
+  freezer: ['spoils in a freezer with no power', 'spoil in a freezer with no power'],
+};
+
+// "6 of 10 vials expire before you would use them." One sentence per reason.
+function wasteNote(lots, lost, supplyUnit) {
+  const unitOf = (l) => String(l.it.unit || '').trim().toLowerCase();
+  const parts = [];
+  for (const why of WASTE_REASONS) {
+    const mine = lost.filter((x) => x.reason === why);
+    if (!mine.length) continue;
+    // Count packages when the lost ones share a unit and at least one whole package is lost ("6 of 10 vials", even
+    // if you also hold pens). Otherwise count the supply itself ("180 of 1,000 units").
+    const unit = unitOf(mine[0].lot);
+    const countable = unit && !/^\d/.test(unit) && mine.every((m) => unitOf(m.lot) === unit);
+    const total = lots.reduce((t, l) => t + (unitOf(l) === unit ? Number(l.it.qty) : 0), 0);
+    const packs = mine.reduce((t, x) => t + Math.floor(Number(x.lot.it.qty) * (x.amount / x.lot.supply) + 1e-6), 0);
+    let head; let one = false;
+    if (countable && packs >= 1) {
+      one = packs === 1;
+      head = `${fmtNum(packs)} of ${unit === 'each' ? `${fmtNum(total)} items` : fmtQty(total, unit)}`;
+      if (one && total === 1) head = unit === 'each' ? 'Your only item' : `Your only ${unit}`;
+    } else {
+      const all = lots.reduce((t, l) => t + l.supply, 0);
+      head = `${fmtNum(mine.reduce((t, x) => t + x.amount, 0))} of ${fmtNum(all)} ${supplyUnit}`;
+    }
+    parts.push(`${head} ${WASTE_VERB[why][one ? 0 : 1]} before you would use ${one ? 'it' : 'them'}.`);
+  }
+  return parts.join(' ');
 }
 
 // Resources where having none is a real emergency: they stay in the bottleneck at 0 days.
@@ -105,12 +209,125 @@ function sumBy(items, fn) {
   return t;
 }
 
+// ---------- insulin: rapid-acting and long-acting are two supplies ----------
+// This only counts supply. It never works out a dose.
+//
+// Long-acting is only what LONG_ACTING names (Humulin N is in that list). Everything else counts as rapid-acting:
+// Humulin R covers meals, and "Other" or Novolin (which can be R or N) is never assumed to cover a long-acting need.
+const isLongActing = (it) => LONG_ACTING.includes(it.insulinType);
+export const INSULIN_LABELS = { rapid: 'Rapid-acting insulin', long: 'Long-acting insulin' };
+const NEW_INSULIN_DAYS = 28; // what we assume for insulin you still have to buy: most brands last this long once opened
+
+// Units per day of each type, plus each person's own rate (`rates`), because people do not share a vial.
+// Pump users run on rapid-acting alone; their long-acting is only a backup.
+function insulinNeeds(t1d, override) {
+  const rates = { rapid: [], long: [] };
+  let backup = false;
+  for (const p of t1d) {
+    const basal = Math.max(0, num(p.t1d.basalUnits)); const bolus = Math.max(0, num(p.t1d.bolusUnits));
+    if (p.t1d.usesPump) {
+      rates.rapid.push(basal + bolus);
+      backup = true;
+    } else {
+      rates.rapid.push(bolus);
+      rates.long.push(basal);
+    }
+  }
+  const all = sumBy([...rates.rapid, ...rates.long], (x) => x);
+  if (isSet(override)) {
+    const total = Math.max(0, Number(override));
+    if (all > 0) for (const k of ['rapid', 'long']) rates[k] = rates[k].map((x) => (x * total) / all);
+    else { rates.rapid = [total]; rates.long = []; }
+  }
+  for (const k of ['rapid', 'long']) rates[k] = rates[k].filter((x) => x > 0);
+  return { rates, backup };
+}
+
+const BIG_VIAL_UNITS = 1000; // a standard 10 mL vial of U-100
+
+// Units you can really get from one listed package before its vials pass their after-opening limit.
+// "vial", "pen" and "cartridge" are one container each. For a box (or any other unit) nobody told us how many are
+// inside, so assume the largest common container, 1,000 unit vials: fewer, bigger containers give the lower number.
+function deliverable(units, unit, life, rates) {
+  // People each open their own. Someone on 10 units a day gets 280 from a 28 day vial; someone on 60 gets all of it.
+  // So work out how many containers the household opens per day, and from that what each one yields.
+  const daily = sumBy(rates, (x) => x);
+  const yieldOf = (size) => daily / sumBy(rates, (x) => x / Math.min(size, life * x));
+  if (/^(vial|pen|cartridge)s?$/i.test(String(unit || '').trim()) || units <= BIG_VIAL_UNITS) return yieldOf(units);
+  const full = Math.floor(units / BIG_VIAL_UNITS); const rest = units - full * BIG_VIAL_UNITS;
+  return full * yieldOf(BIG_VIAL_UNITS) + (rest > 0 ? yieldOf(rest) : 0);
+}
+
+const range = (nums) => {
+  const lo = Math.min(...nums); const hi = Math.max(...nums);
+  return lo === hi ? `${lo}` : `${lo} to ${hi}`;
+};
+
+// `lots` is every insulin lot, sorted by limit. Days are the LOWER of the two types, since one cannot replace the other.
+function insulinSupply(lots, { rates, backup }, settings) {
+  const notes = []; const parts = []; const lost = [];
+  const bothUsed = rates.rapid.length > 0 && rates.long.length > 0;
+  for (const key of ['rapid', 'long']) {
+    const mine = lots.filter((l) => isLongActing(l.it) === (key === 'long'));
+    const daily = sumBy(rates[key], (x) => x);
+    const label = INSULIN_LABELS[key];
+    if (!(daily > 0)) {
+      if (!mine.length) continue;
+      const supply = sumBy(mine, (l) => (l.limit.days > 0 ? l.supply : 0));
+      parts.push({ key, label, days: null, supply, daily: 0, wasted: 0, status: 'na', backup: key === 'long' && backup });
+      continue;
+    }
+    const u = useUp(mine.map((l) => {
+      if (l.it.opened) return l; // its clock is already running, see usableFor
+      const each = l.supply / Number(l.it.qty); const whole = Math.floor(Number(l.it.qty)); const bit = l.supply - whole * each;
+      const get = (units) => deliverable(units, l.it.unit, openLife(l.it), rates[key]);
+      return { ...l, good: Math.min(l.supply, whole * get(each) + (bit > each * 1e-9 ? get(bit) : 0)) };
+    }), daily);
+    parts.push({
+      key, label, days: u.days, supply: u.supply, daily, wasted: u.wasted, status: statusFor(u.days, settings), backup: false,
+      capped: u.lost.some((x) => x.reason === 'heat'),
+      users: rates[key].length,
+    });
+    lost.push(...u.lost);
+    const say = [wasteNote(mine, u.lost, 'units')];
+    const open = u.lost.filter((x) => x.reason === 'inUse');
+    if (open.length && !u.lost.some((x) => x.reason === 'heat')) { // the heat line already covers it
+      say.push(`Once opened it lasts ${range(open.map((x) => openLife(x.lot.it)))} days, so about ${fmtNum(sumBy(open, (x) => x.amount), 0)} units would be left over and are not counted.`);
+    }
+    if (!mine.length) say.push('none listed.');
+    const text = say.filter(Boolean).join(' ');
+    // Name the type only when there are two needs to tell apart.
+    if (text) notes.push(bothUsed || !mine.length ? `${label}: ${text.replace(/^(Your|Once)/, (w) => w.toLowerCase())}` : text);
+  }
+  const active = parts.filter((p) => p.days !== null);
+  const heat = lost.filter((x) => x.reason === 'heat');
+  if (heat.length) {
+    notes.unshift(`Limited by heat: insulin out of the fridge lasts ~${range(heat.map((x) => roomLife(x.lot.it)))} days.`);
+    notes.push('Keep it at fridge temperature (36 to 46°F) to remove this limit.');
+  }
+  if (parts.some((p) => p.backup)) notes.push('Long-acting insulin is the pump backup, so it is not counted in these days.');
+  if (lots.some((l) => !l.it.insulinType || l.it.insulinType === 'other')) {
+    notes.push('Some insulin has no type set, so it is counted as rapid-acting. Set the type to make this right.');
+  }
+  if (lots.some((l) => /^novolin/.test(l.it.insulinType || ''))) {
+    notes.push('Novolin is counted as rapid-acting. If yours is Novolin N, that is not right: set its type to Humulin N.');
+  }
+  return {
+    parts, lost, note: notes.join(' '),
+    supply: sumBy(parts, (p) => p.supply), wasted: sumBy(parts, (p) => p.wasted), daily: sumBy(parts, (p) => p.daily),
+    days: active.length ? Math.min(...active.map((p) => p.days)) : null,
+  };
+}
+
 export function computeRunway(items, people, pets, settingsIn, now) {
   const settings = { ...DEFAULT_SETTINGS, ...(settingsIn || {}) };
   people = people || [];
   pets = pets || [];
   const hours = gridDownHours(settings, now);
-  const usable = usableItems(items, settings, now);
+  // Every item with its own time limit, soonest first. Done once here, so each resource below is a single pass.
+  const lots = usableItems(items, settings, now)
+    .map((it) => ({ it, limit: usableFor(it, settings, now) }))
+    .sort((a, b) => (a.limit.days === b.limit.days ? 0 : a.limit.days - b.limit.days));
   const ration = settings.rationPct / 100;
 
   // ---- head count and per-person daily needs ----
@@ -137,72 +354,91 @@ export function computeRunway(items, people, pets, settingsIn, now) {
   const heads = hasPeople ? n : (override ?? 1);
 
   const t1d = people.filter((p) => p.t1d);
-  const ofKind = (...kinds) => usable.filter((i) => kinds.includes(i.kind));
+  // The lots that feed one resource, with how much each one adds.
+  const lotsOf = (kinds, fn) => {
+    const out = [];
+    for (const l of lots) {
+      if (kinds && !kinds.includes(l.it.kind)) continue;
+      const supply = Number(l.it.qty) * fn(l.it);
+      if (supply > 0) out.push({ it: l.it, limit: l.limit, supply });
+    }
+    return out;
+  };
   const foodNote = defaultAdult ? 'Assumes one adult: add your household for accurate numbers.' : '';
 
   const defs = [];
-  const def = (key, label, supply, supplyUnit, daily, dailyUnit, note = '') =>
-    defs.push({ key, label, supply, supplyUnit, daily, dailyUnit, note });
+  const def = (key, label, stock, supplyUnit, daily, dailyUnit, note = '') =>
+    defs.push({ key, label, stock, supplyUnit, daily, dailyUnit, note });
 
-  def('calories', 'Calories', sumBy(ofKind('food'), (i) => i.qty * perUnit(i, 'kcal')), 'kcal', dailyKcal * ration, 'kcal/day', foodNote);
-  def('protein', 'Protein', sumBy(ofKind('food'), (i) => i.qty * perUnit(i, 'protein_g')), 'g', dailyProtein * ration, 'g/day', foodNote);
-  def('water', 'Drinking water', sumBy(usable, (i) => i.qty * perUnit(i, 'water_gal')), 'gal', waterDaily, 'gal/day', '');
-  def('treatment', 'Water treatment', sumBy(usable, (i) => i.qty * perUnit(i, 'treat_gal')), 'gal', waterDaily, 'gal/day',
+  def('calories', 'Calories', lotsOf(['food'], (i) => perUnit(i, 'kcal')), 'kcal', dailyKcal * ration, 'kcal/day', foodNote);
+  def('protein', 'Protein', lotsOf(['food'], (i) => perUnit(i, 'protein_g')), 'g', dailyProtein * ration, 'g/day', foodNote);
+  def('water', 'Drinking water', lotsOf(null, (i) => perUnit(i, 'water_gal')), 'gal', waterDaily, 'gal/day', '');
+  def('treatment', 'Water treatment', lotsOf(null, (i) => perUnit(i, 'treat_gal')), 'gal', waterDaily, 'gal/day',
     'Days of water you can make safe from a river or creek');
-  def('fuel', 'Cooking fuel', sumBy(usable, (i) => i.qty * perUnit(i, 'fuel_hours')), 'burn-hrs', num(settings.stoveHoursPerDay), 'hrs/day', '');
+  def('fuel', 'Cooking fuel', lotsOf(null, (i) => perUnit(i, 'fuel_hours')), 'burn-hrs', num(settings.stoveHoursPerDay), 'hrs/day', '');
 
-  const insulinDaily = isSet(settings.insulinUnitsOverride)
-    ? Number(settings.insulinUnitsOverride)
-    : sumBy(t1d, (p) => num(p.t1d.basalUnits) + num(p.t1d.bolusUnits));
-  def('insulin', 'Insulin', sumBy(ofKind('insulin'), (i) => i.qty * perUnit(i, 'insulin_units')), 'units', insulinDaily, 'units/day', '');
-  def('pumpSites', 'Pump pods / sites', sumBy(ofKind('pump_site'), (i) => i.qty * countPer(i)), 'sites',
+  // Insulin is worked out as two supplies (see insulinSupply); its numbers are filled in below.
+  def('insulin', 'Insulin', lotsOf(['insulin'], (i) => perUnit(i, 'insulin_units')), 'units', 0, 'units/day', '');
+  def('pumpSites', 'Pump pods / sites', lotsOf(['pump_site'], (i) => countPer(i)), 'sites',
     sumBy(t1d.filter((p) => p.t1d.usesPump), (p) => 1 / (num(p.t1d.pumpChangeDays) || 3)), 'sites/day', '');
-  def('reservoirs', 'Pump reservoirs', sumBy(ofKind('reservoir'), (i) => i.qty * countPer(i)), 'reservoirs',
+  def('reservoirs', 'Pump reservoirs', lotsOf(['reservoir'], (i) => countPer(i)), 'reservoirs',
     sumBy(t1d.filter((p) => p.t1d.usesPump && p.t1d.pumpType === 'tubed'), (p) => 1 / (num(p.t1d.pumpChangeDays) || 3)), 'reservoirs/day', '');
-  def('cgm', 'CGM sensors', sumBy(ofKind('cgm_sensor'), (i) => i.qty * countPer(i)), 'sensors',
+  def('cgm', 'CGM sensors', lotsOf(['cgm_sensor'], (i) => countPer(i)), 'sensors',
     sumBy(t1d.filter((p) => p.t1d.usesCGM), (p) => 1 / (num(p.t1d.cgmDays) || 10)), 'sensors/day', '');
-  def('strips', 'Test strips', sumBy(ofKind('test_strips'), (i) => i.qty * countPer(i)), 'strips',
+  def('strips', 'Test strips', lotsOf(['test_strips'], (i) => countPer(i)), 'strips',
     sumBy(t1d, (p) => num(p.t1d.stripsPerDay)), 'strips/day', '');
-  def('ketones', 'Ketone strips', sumBy(ofKind('ketone_strips'), (i) => i.qty * countPer(i)), 'strips',
+  def('ketones', 'Ketone strips', lotsOf(['ketone_strips'], (i) => countPer(i)), 'strips',
     sumBy(t1d, (p) => num(p.t1d.ketoneStripsPerDay)), 'strips/day', '');
-  def('needles', 'Needles / syringes', sumBy(ofKind('pen_needles', 'syringes'), (i) => i.qty * countPer(i)), 'needles',
+  def('needles', 'Needles / syringes', lotsOf(['pen_needles', 'syringes'], (i) => countPer(i)), 'needles',
     sumBy(t1d, (p) => num(p.t1d.injectionsPerDay)), 'needles/day', '');
 
+  // Two people on the same medicine share the bottles, so split them by how much each one takes.
+  // Counting every bottle for both of them would show twice the days there really are.
+  const medKey = (v) => String(v || '').trim().toLowerCase();
+  const perDay = (m) => (isSet(m.perDay) ? Math.max(0, Number(m.perDay)) : 1);
+  const medUse = new Map();
+  for (const p of people) {
+    for (const m of p.meds || []) medUse.set(medKey(m.name), (medUse.get(medKey(m.name)) || 0) + perDay(m));
+  }
   for (const p of people) {
     for (const m of p.meds || []) {
-      const name = String(m.name || '').trim().toLowerCase();
+      const name = medKey(m.name);
       if (!name) continue;
-      const supply = sumBy(
-        ofKind('med').filter((i) => String(i.medName || '').trim().toLowerCase() === name),
-        (i) => i.qty * countPer(i),
-      );
-      def(`med:${p.id}:${name}`, `${p.name || 'Person'} — ${String(m.name).trim()}`, supply, 'doses',
-        isSet(m.perDay) ? Number(m.perDay) : 1, 'doses/day', '');
+      const stock = lotsOf(['med'], (i) => (medKey(i.medName) === name ? countPer(i) : 0));
+      const share = perDay(m) > 0 ? perDay(m) / medUse.get(name) : 1;
+      def(`med:${p.id}:${name}`, `${p.name || 'Person'} — ${String(m.name).trim()}`, stock, 'doses', perDay(m), 'doses/day',
+        share < 1 && stock.length ? `Shared: this is ${p.name || 'this person'}'s part of the supply.` : '');
+      defs[defs.length - 1].share = share;
     }
   }
 
-  def('power', 'Power', sumBy(usable, (i) => i.qty * perUnit(i, 'wh')), 'Wh', num(settings.whPerDay), 'Wh/day', '');
-  def('tp', 'Toilet paper', sumBy(ofKind('toilet_paper'), (i) => i.qty * countPer(i)), 'rolls',
+  def('power', 'Power', lotsOf(null, (i) => perUnit(i, 'wh')), 'Wh', num(settings.whPerDay), 'Wh/day', '');
+  def('tp', 'Toilet paper', lotsOf(['toilet_paper'], (i) => countPer(i)), 'rolls',
     (heads * num(settings.tpRollsPerPersonWeek)) / 7, 'rolls/day', '');
-  def('petFood', 'Pet food', sumBy(ofKind('pet_food'), (i) => i.qty * perUnit(i, 'kcal')), 'kcal', petKcal, 'kcal/day', '');
+  def('petFood', 'Pet food', lotsOf(['pet_food'], (i) => perUnit(i, 'kcal')), 'kcal', petKcal, 'kcal/day', '');
 
-  // ---- days, status, insulin heat cap ----
-  const insulinLife = insulinRoomLifeDays(items, settings, now);
-  const resources = defs.map((r) => {
-    let days = r.daily > 0 ? r.supply / r.daily : null;
-    const out = { ...r, days, critical: isCritical(r.key) };
-    if (r.key === 'insulin' && days !== null && settings.gridDown && !settings.insulinCooling && hours > 0 && insulinLife !== null) {
-      const remaining = Math.max(0, insulinLife - hours / 24);
-      if (remaining < days) {
-        out.days = remaining;
-        out.capped = true;
-        out.note = `Limited by heat: insulin out of the fridge lasts ~${insulinLife} days. Keep it cool (Frio pouch, evaporative cooling) to remove this limit.`;
-      }
+  // ---- days, status, and what goes bad before it can be used ----
+  const resources = defs.map(({ stock, share = 1, ...r }) => {
+    let out;
+    if (r.key === 'insulin') {
+      const { lost, ...ins } = insulinSupply(stock, insulinNeeds(t1d, settings.insulinUnitsOverride), settings);
+      out = { ...r, ...ins, critical: true };
+      if (lost.some((x) => x.reason === 'heat')) out.capped = true;
+    } else {
+      // A shared supply runs down at everyone's combined rate, so work out the days for the whole of it.
+      const u = r.daily > 0
+        ? useUp(stock, r.daily / share)
+        : { supply: sumBy(stock, (l) => (l.limit.days > 0 ? l.supply : 0)), wasted: 0, lost: [], days: null };
+      out = {
+        ...r, supply: u.supply * share, days: u.days, critical: isCritical(r.key),
+        wasted: u.wasted * share, // the part of what you hold that goes bad before its turn
+      };
+      if (u.lost.length) out.note = [wasteNote(stock, u.lost, r.supplyUnit), r.note].filter(Boolean).join(' ');
     }
     if (out.days === null) {
       out.note = 'Not used by your household';
       out.status = 'na';
-    } else if (out.supply === 0 && !out.critical) {
+    } else if (out.supply === 0 && !out.wasted && !out.critical) {
       // Nothing stocked for something non-essential: a weak spot to fix, not a bottleneck.
       out.status = 'missing';
       out.note = 'None stocked yet';
@@ -227,15 +463,31 @@ export function computeRunway(items, people, pets, settingsIn, now) {
   };
 }
 
+// What to buy to reach the goal. `days` already leaves out stock that goes bad before its turn, so the gap is
+// everything after that day. What you buy has to stay good until the goal date.
 export function shoppingList(runway, settings) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const out = [];
-  for (const r of runway.resources) {
+  // Insulin gets one line per type that falls short, because the two cannot stand in for each other.
+  const rows = runway.resources.flatMap((r) => (r.parts && r.parts.length
+    ? r.parts.map((p) => ({ ...p, key: r.key, part: p.key, supplyUnit: r.supplyUnit })) : [r]));
+  for (const r of rows) {
     if (r.days === null || !(r.days < s.targetDays)) continue;
     const raw = (s.targetDays - r.days) * r.daily;
-    const eps = 1e-9;
+    const eps = 1e-9 * Math.max(1, s.targetDays * r.daily); // ignore rounding dust, not real need
     const need = r.supplyUnit === 'gal' ? Math.ceil(raw * 10 - eps) / 10 : Math.ceil(raw - eps);
-    out.push({ key: r.key, label: r.label, need, unit: r.supplyUnit });
+    if (!(need > 0)) continue;
+    const line = { key: r.key, label: r.label, need, unit: r.supplyUnit };
+    const notes = [];
+    if (r.part) {
+      line.part = r.part;
+      // However many units a vial holds, it only covers one person for about 28 days once opened.
+      const packs = r.users * Math.ceil((s.targetDays - r.days) / NEW_INSULIN_DAYS - 1e-9);
+      if (packs > 1 && (r.daily / r.users) * NEW_INSULIN_DAYS < BIG_VIAL_UNITS) notes.push(`in at least ${packs} separate vials or pens`);
+      if (r.capped) notes.push('keep it at fridge temperature');
+    }
+    if (notes.length) line.note = notes.join('; ');
+    out.push(line);
   }
   return out;
 }

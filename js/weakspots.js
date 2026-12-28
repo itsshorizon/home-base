@@ -1,7 +1,7 @@
 // Weak spots: gaps in the household's preparedness that the runway numbers can't show
 // (no CO detector, no backup insulin for a pump, no can opener...).
 // PURE: no DOM, no IndexedDB, and no Date.now(). `now` is always passed in. Imports cleanly in Node.
-import { ROOM_TEMP_DAYS, LONG_ACTING } from './categories.js';
+import { roomTempDays, LONG_ACTING } from './categories.js';
 import { usableItems, DEFAULT_SETTINGS } from './runway.js';
 import { daysUntil } from './format.js';
 
@@ -88,24 +88,23 @@ export function computeWeakSpots(items, people, pets, settingsIn, runway, now) {
       fix: { label: 'Fill in plan', href: `#/person/${first.id}` },
     });
   }
-  // Opened insulin that has been out of the fridge / in use longer than its label allows.
+  // Opened insulin that has reached its in-use limit. The runway stops counting it on this same day (usableFor in runway.js).
   const old = usable
     .filter((i) => i.kind === 'insulin' && i.opened && i.openedAt)
     .map((i) => {
-      const type = ROOM_TEMP_DAYS[i.insulinType] !== undefined ? i.insulinType : 'other';
-      const limit = ROOM_TEMP_DAYS[type];
+      const limit = roomTempDays({ ...i, opened: true });
       const d = daysUntil(i.openedAt, now);
       return { i, limit, age: d === null ? null : -d };
     })
-    .filter((x) => x.age !== null && x.age > x.limit)
+    .filter((x) => x.age !== null && x.age >= x.limit)
     .sort((a, b) => (b.age - b.limit) - (a.age - a.limit));
   if (old.length) {
     const top = old[0];
     add({
       id: 'insulin-open-old', severity: 'amber',
       title: old.length === 1
-        ? `${top.i.name}: opened ${top.age} days ago, past its in-use limit`
-        : `${old.length} insulin items are past their in-use limit`,
+        ? `${top.i.name}: opened ${top.age} days ago, at or past its in-use limit`
+        : `${old.length} insulin items are at or past their in-use limit`,
       detail: old.map((x) => `${x.i.name}: opened ${x.age} days ago, limit ${x.limit} days`).join('. ')
         + '. Check your package insert; use an unopened one instead.',
       fix: { label: 'Open item', href: `#/item/${top.i.id}` },

@@ -5,6 +5,7 @@ import {
 } from '../runway.js';
 import { fmtDays, fmtNum, daysUntil, esc, fmtHM } from '../format.js';
 import { queueCounts } from '../queue.js';
+import { upkeepSummary } from '../upkeep.js';
 import { computeWeakSpots, activeWeakSpots, countBySeverity } from '../weakspots.js';
 
 const toast = (message) => window.dispatchEvent(new CustomEvent('hb:toast', { detail: { message } }));
@@ -45,10 +46,14 @@ function installNudge() {
   return `<div class="nudge install"><div><b>Install Home Base</b><br>${how}</div><button class="x" data-dismiss-install aria-label="Dismiss">✕</button></div>`;
 }
 
+async function loadChores() {
+  try { return (await (await fetch('data/upkeep.json')).json()).tasks || []; } catch { return []; } // no chores file: just no reminder
+}
+
 export async function render(container) {
   slidersOpen = false;
-  const [items, people, pets, settings, queue] = await Promise.all([getAll('items'), getAll('people'), getAll('pets'), getSettings(), queueCounts()]);
-  S = { container, items, people, pets, settings, ready: queue.ready, pending: {}, saveTimer: null, timer: null, runway: null, now: new Date() };
+  const [items, people, pets, settings, queue, chores] = await Promise.all([getAll('items'), getAll('people'), getAll('pets'), getSettings(), queueCounts(), loadChores()]);
+  S = { container, chores, items, people, pets, settings, ready: queue.ready, pending: {}, saveTimer: null, timer: null, runway: null, now: new Date() };
   container.innerHTML = `
     <div id="d-nudges"></div>
     <section class="card hero" id="d-hero"></section>
@@ -122,6 +127,11 @@ function paintNudges() {
   if (items.length && stale && !gone.has('backup')) {
     out.push(`<div class="nudge"><a href="#/settings">Back up your data</a><button class="x" data-dismiss="backup" aria-label="Dismiss">✕</button></div>`);
   }
+  // Only chores that have been done before can be overdue, so this never nags on day one.
+  const late = upkeepSummary(S.chores, settings.upkeep, items, new Date(), people).overdue.length;
+  if (late && !gone.has('upkeep')) {
+    out.push(`<div class="nudge"><a href="#/upkeep">🔁 ${late} upkeep ${late === 1 ? 'chore is' : 'chores are'} overdue</a><button class="x" data-dismiss="upkeep" aria-label="Dismiss">✕</button></div>`);
+  }
   if (!isStandalone() && !settings.installBannerDismissed) {
     out.push(installNudge());
   }
@@ -139,11 +149,12 @@ function paintHero() {
     return;
   }
   const cat = categoryForResource(b.key);
+  const short = b.parts && b.parts.find((p) => p.days === b.days);
   el.className = `card hero hero-${b.status}`;
   el.innerHTML = `
     <div class="hero-small">You can last about</div>
     <div class="hero-days">${esc(fmtDays(b.days))}</div>
-    <div class="hero-limit">Limited by <a href="#/inventory?cat=${cat}"><b>${esc(b.label)}</b></a></div>
+    <div class="hero-limit">Limited by <a href="#/inventory?cat=${cat}"><b>${esc(short ? short.label : b.label)}</b></a></div>
     ${runway.defaultAdult ? '<div class="muted small">Assuming one adult. Add your household for real numbers.</div>' : ''}`;
 }
 
@@ -186,10 +197,11 @@ function paintGrid() {
         ? `Freezer (full): ${Math.floor(freezerLeft)}h left`
         : `Freezer: discard (unsafe after ${FREEZER_SAFE_HOURS} h)`}</li>
       ${life !== null ? `<li>${settings.insulinCooling
-        ? 'Insulin: kept cool, so the room-temperature limit is off'
-        : `Insulin out of fridge: day ${Math.floor(hours / 24) + 1} of ~${life}`}</li>` : ''}
+        ? 'Insulin: kept at fridge temperature, so the room-temperature limit is off'
+        : `Insulin out of fridge: day ${Math.floor(hours / 24) + 1} of ~${life} (your shortest-lasting type)`}</li>` : ''}
     </ul>
     ${toggleHtml('t-cool', 'Keeping insulin cool', settings.insulinCooling)}
+    <p class="muted small">Turn this on only if your insulin stays at 36 to 46°F, like in a fridge or a cooler, and never freezes. A Frio pouch keeps it at room temperature, so the day limit still counts. <a href="#/guide/t1d-insulin-storage">How to store insulin</a></p>
     <p class="muted small">Food safety limits: USDA/FoodSafety.gov (fridge 4 h, full freezer 48 h; a half-full freezer is closer to 24 h). Fridge and freezer food leaves your totals after those limits. Insulin room-temperature days come from manufacturer labeling: check your own package insert.</p>`;
   }
   el.innerHTML = html;
@@ -240,8 +252,11 @@ function barRow(r, isBottleneck) {
   const href = missing ? `#/add?cat=${cat}` : `#/inventory?cat=${cat}`;
   const pct = r.days === null ? 0 : Math.min(r.days / S.settings.targetDays, 1) * 100;
   const supply = `${fmtNum(r.supply)} ${esc(r.supplyUnit)}`;
-  const sub = r.days === null ? esc(r.note) : missing ? `None stocked yet · you use ${fmtNum(r.daily)}/day` : `${supply} · ${fmtNum(r.daily)}/day`;
-  const note = !missing && r.days !== null && r.note ? `<div class="bar-note ${r.capped ? 'warn' : ''}">${esc(r.note)}</div>` : '';
+  // Insulin shows each type on its own line, because one cannot stand in for the other.
+  const parts = r.parts && r.parts.length ? r.parts.map((p) => `<div class="row-between"><span>${esc(p.label.replace(' insulin', ''))} · ${fmtNum(p.supply)} ${esc(r.supplyUnit)}${p.days === null ? '' : ` · ${fmtNum(p.daily)}/day`}</span>
+      <b>${p.days === null ? (p.backup ? 'backup' : 'not used') : esc(fmtDays(p.days))}</b></div>`).join('') : '';
+  const sub = r.days === null ? esc(r.note) : missing ? `None stocked yet · you use ${fmtNum(r.daily)}/day` : parts || `${supply} · ${fmtNum(r.daily)}/day`;
+  const note = !missing && r.days !== null && r.note ? `<div class="bar-note ${r.wasted > 0 ? 'warn' : ''}">${esc(r.note)}</div>` : '';
   return `<a class="card bar-row st-${r.status}${isBottleneck ? ' bottleneck' : ''}" href="${href}">
     <div class="bar-top"><span class="bar-label">${esc(r.label)}${isBottleneck ? ' <span class="tag">BOTTLENECK</span>' : ''}</span>
       <span class="bar-days">${missing ? 'Add +' : esc(fmtDays(r.days))}</span></div>
@@ -255,6 +270,7 @@ function paintBars() {
   const missing = runway.resources.filter((r) => r.status === 'missing');
   const na = runway.resources.filter((r) => r.days === null);
   $('d-bars').innerHTML = `<h2 class="section-title">Runway</h2>
+    ${live.some((r) => r.wasted > 0) ? '<p class="muted small">Some supplies go bad before you would get to them, so they are not counted. These days assume you use the soonest to expire first.</p>' : ''}
     ${live.map((r) => barRow(r, r.key === runway.bottleneck)).join('')}
     ${missing.length ? `<details class="missing-group"><summary>Not stocked yet (${missing.length})</summary>
       ${missing.map((r) => barRow(r, false)).join('')}</details>` : ''}
@@ -279,7 +295,7 @@ function paintExpiring() {
 
 function shoppingLines() {
   return shoppingList(S.runway, S.settings).map((s) =>
-    `${s.label} — ${fmtNum(s.need)} more ${s.unit} to reach ${S.settings.targetDays} days`);
+    `${s.label} — ${fmtNum(s.need)} more ${s.unit} to reach ${S.settings.targetDays} days${s.note ? ` (${s.note})` : ''}`);
 }
 
 function paintShopping() {
