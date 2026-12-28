@@ -20,7 +20,7 @@ import * as searchView from './views/search.js';
 import { requestPersist } from './db.js';
 import { initQueue, queueCounts } from './queue.js';
 
-export const BUILD_ID = '0.8.1';
+export const BUILD_ID = '0.8.2';
 
 // ---------- routes ----------
 // `tab` says which bottom tab to highlight (null = none). `name` is handed to the view.

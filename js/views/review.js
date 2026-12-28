@@ -88,7 +88,8 @@ async function renderList(container) {
 }
 
 // ---------- one result ----------
-function findDuplicate(draft, items) {
+function findDuplicate(draft, all) {
+  const items = all.filter((i) => !i.spoiledAt); // never add fresh food to a spoiled item
   if (draft.barcode) {
     const byCode = items.find((i) => i.barcode && sameBarcode(i.barcode, draft.barcode));
     if (byCode) return byCode;
