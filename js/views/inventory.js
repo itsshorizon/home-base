@@ -39,7 +39,7 @@ function cardHtml(item, now) {
       <span class="item-text">
         <span class="item-name">${esc(item.name)}</span>
         <span class="item-qty">${esc(fmtQty(item.qty, item.unit))}${provides ? ` · ${esc(provides)}` : ''}</span>
-        <span class="item-meta">${expiryBadge(item, now)}${item.opened ? '<span class="badge">Opened</span>' : ''}${item.location ? `<span class="muted">${esc(item.location)}</span>` : ''}</span>
+        <span class="item-meta">${item.spoiledAt ? '<span class="badge red">Spoiled in outage</span>' : ''}${expiryBadge(item, now)}${item.opened ? '<span class="badge">Opened</span>' : ''}${item.location ? `<span class="muted">${esc(item.location)}</span>` : ''}</span>
       </span>
     </a>
     <div class="stepper">
@@ -203,11 +203,18 @@ async function renderDetail(container, id) {
       `<a class="exp-row" href="#/guide/${esc(g.id)}"><span>${esc(g.title)}</span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</section>` : ''}
     ${item.instructions ? `<section class="card"><h2>Instructions</h2><div class="prewrap">${esc(item.instructions)}</div></section>` : ''}
     ${item.notes ? `<section class="card"><h2>Notes</h2><div class="prewrap">${esc(item.notes)}</div></section>` : ''}
+    ${item.spoiledAt ? `<section class="card"><h2>⚠️ Spoiled in a power outage</h2><p>The power was off too long to keep this safe, so it does not count in your totals. Throw it out unless a thermometer showed 40°F or below.</p><button class="btn" id="unspoil">It stayed cold, count it</button></section>` : ''}
     <div class="btn-row">
       <a class="btn primary" href="#/item/${esc(item.id)}/edit">Edit</a>
       <button class="btn" id="dup">Duplicate</button>
       <button class="btn danger" id="del">Delete</button>
     </div>`;
+  container.querySelector('#unspoil')?.addEventListener('click', async (e) => {
+    await put('items', { ...item, spoiledAt: null });
+    e.target.closest('section').remove();
+    item.spoiledAt = null;
+    toast('Counted again');
+  });
   container.querySelector('#dup').addEventListener('click', async () => {
     const copy = { ...item, id: newId(), name: `${item.name} (copy)`, createdAt: undefined };
     delete copy.createdAt;

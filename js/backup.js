@@ -91,6 +91,7 @@ const REPAIR = {
       if (!d) notes.push(`"${show(r.name)}": the ${word} "${show(r[k])}" can't be read and is left blank. Please check it.`);
       r[k] = d;
     }
+    f.text(r, 'spoiledAt', 'the spoiled mark');
     f.number(r, 'warmHours', 'time out of the fridge');
     if (!isObj(r.perUnit)) { if (!isBlank(r.perUnit)) f.lost.push('amount per unit'); r.perUnit = {}; }
     else {
@@ -176,7 +177,7 @@ const SETTING_WORDS = { goPlan: 'the go plan', pacePlan: 'the family comms plan'
 
 // Is this value the right shape for this setting? Returns the value to keep, or undefined to use the app's default.
 function cleanSetting(key, value) {
-  if (['goPlan', 'pacePlan', 'mapLayers', 'upkeep'].includes(key)) return value === null || isObj(value) ? value : undefined;
+  if (['goPlan', 'pacePlan', 'mapLayers', 'upkeep', 'lastOutage'].includes(key)) return value === null || isObj(value) ? value : undefined;
   if (key === 'meshNodes') return Array.isArray(value) ? value.filter(isObj) : undefined;
   if (key === 'dismissedWeakSpots') return Array.isArray(value) ? value.filter((v) => typeof v === 'string') : undefined;
   if (!own(DEFAULT_SETTINGS, key)) return value; // unknown here, maybe from a slightly different version: carry it over

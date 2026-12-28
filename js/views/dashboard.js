@@ -1,9 +1,10 @@
 // Dashboard: bottleneck hero, grid-down card, sliders, runway bars, expiring items, shopping list.
 import { getAll, getSettings, saveSettings, changeOutage } from '../db.js';
 import {
-  computeRunway, shoppingList, FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, gridDownHours, insulinHeat, outageChange,
+  computeRunway, shoppingList, FRIDGE_SAFE_HOURS, FREEZER_SAFE_HOURS, gridDownHours, insulinHeat, outageChange, foodOutHours, recentOutage, spoiledFood,
 } from '../runway.js';
 import { fmtDays, fmtNum, daysUntil, esc, fmtHM } from '../format.js';
+import { openSheet } from '../sheet.js';
 import { queueCounts } from '../queue.js';
 import { upkeepSummary } from '../upkeep.js';
 import { computeWeakSpots, activeWeakSpots, countBySeverity } from '../weakspots.js';
@@ -187,10 +188,11 @@ function paintGrid() {
   const warmText = heat && `${fmtNum(heat.warm, 1)} of ~${heat.life} days`;
   let html = `<h2>Grid-down mode</h2>${toggleHtml('t-grid', 'Power is out', settings.gridDown)}`;
   if (settings.gridDown) {
-    const fridgeLeft = FRIDGE_SAFE_HOURS - hours;
-    const freezerLeft = FREEZER_SAFE_HOURS - hours;
+    const foodHours = foodOutHours(settings, now);
+    const fridgeLeft = FRIDGE_SAFE_HOURS - foodHours;
+    const freezerLeft = FREEZER_SAFE_HOURS - foodHours;
     html += `<ul class="countdowns">
-      <li class="muted">Power out for ${esc(fmtHM(hours))}</li>
+      <li class="muted">Power out for ${esc(fmtHM(hours))}${foodHours > hours ? `, plus ${esc(fmtHM(foodHours - hours))} just before` : ''}</li>
       <li class="${fridgeLeft > 0 ? 'ok' : 'bad'}">${fridgeLeft > 0
         ? `Fridge food safe for ${esc(fmtHM(fridgeLeft))}`
         : `Fridge food: discard (unsafe after ${FRIDGE_SAFE_HOURS} h)`}</li>
@@ -207,7 +209,40 @@ function paintGrid() {
   } else if (heat && heat.warm >= 1 / 24) {
     html += `<p class="muted small">Insulin has already spent time out of the fridge: ${warmText} used on the first to run out. The app keeps counting those days. If a number is wrong, <a href="#/inventory?cat=t1d">edit the item</a>.</p>`;
   }
+  const off = spoiledFood(items);
+  if (off.length && !settings.gridDown) {
+    html += `<div class="callout warn" role="note"><b class="callout-label">⚠️ Throw this food out</b>
+      <p>The power was off too long to keep it safe. It no longer counts in your totals.</p>
+      ${off.map((i) => `<a class="exp-row" href="#/item/${esc(i.id)}"><span>${esc(i.name)}</span><span class="chev" aria-hidden="true">›</span></a>`).join('')}
+      <div class="btn-row"><button type="button" class="btn primary" data-spoiled="out">I threw it out</button><button type="button" class="btn" data-spoiled="ok">It stayed cold</button></div>
+      <p class="muted small">Never taste food to check it. Food that stayed at 40°F or below by a thermometer is safe. Ask your pharmacist about any medicine that was in the fridge. <a href="#/guide/food-outage-safety">Food safety guide</a></p></div>`;
+  }
   el.innerHTML = html;
+}
+
+// Clear the spoiled marks: 'out' sets those foods to 0, 'ok' counts them again.
+async function clearSpoiled(how) {
+  const mine = S;
+  const n = spoiledFood(mine.items).length;
+  if (!confirm(how === 'out' ? `Set ${n === 1 ? 'this item' : `these ${n} items`} to 0?` : `Count ${n === 1 ? 'this item' : `these ${n} items`} as safe again? Only if a thermometer showed 40°F or below.`)) return;
+  try {
+    const { items } = await changeOutage((all) => ({ settings: {}, items: spoiledFood(all).map((i) => ({ ...i, spoiledAt: null, qty: how === 'out' ? 0 : i.qty })) }));
+    mine.items = items;
+  } catch (e) { toast(`Could not save: ${e.message}`); }
+  if (S === mine) repaint();
+}
+
+// Power is out again soon after it came back: is it the same outage? The food clock depends on the answer.
+function askResume(last) {
+  let picked = false;
+  openSheet(`<h2>Did the power really come back?</h2>
+    <p>You turned "Power is out" off ${last.hoursAgo < 1 ? 'less than an hour' : last.hoursAgo < 48 ? `about ${esc(fmtNum(last.hoursAgo, 0))} hours` : `${esc(fmtNum(last.hoursAgo / 24, 0))} days`} ago. The food and insulin clocks depend on this.</p>
+    <div class="btn-row"><button type="button" class="btn primary" data-sheet="never">No, it stayed off</button>
+    <button type="button" class="btn" data-sheet="back">Yes, this is a new outage</button></div>
+    <p class="muted small">Not sure? Pick "No". It is the safer count.</p>`, {
+    onAction: (name, close) => { picked = true; close(); flipOutage({ gridDown: true, resume: name }); },
+    onClose: () => { if (!picked && S) repaint(); }, // closed without an answer: the switch goes back
+  });
 }
 
 // Both switches save insulin warm time together with the setting (see outageChange in runway.js).
@@ -217,7 +252,7 @@ async function flipOutage(change) {
   try {
     const { items, settings } = await changeOutage((all, saved) => outageChange(change, all, saved, new Date()));
     mine.items = items;
-    for (const k of ['gridDown', 'gridDownSince', 'insulinCooling', 'insulinWarmSince']) mine.settings[k] = settings[k];
+    for (const k of ['gridDown', 'gridDownSince', 'insulinCooling', 'insulinWarmSince', 'foodCarryHours', 'lastOutage']) mine.settings[k] = settings[k];
   } catch (e) { toast(`Could not save: ${e.message}`); }
   if (S === mine) repaint(); // after an error this puts the switch back
 }
@@ -358,6 +393,8 @@ function onClick(e) {
     paintNudges();
     return;
   }
+  const sp = t.closest('[data-spoiled]');
+  if (sp) { clearSpoiled(sp.dataset.spoiled); return; }
   const sl = t.closest('[data-sliders]');
   if (sl) {
     slidersOpen = sl.dataset.sliders === 'open';
@@ -384,7 +421,8 @@ function onClick(e) {
 function onChange(e) {
   const id = e.target.id;
   if (id === 't-grid') {
-    flipOutage({ gridDown: e.target.checked });
+    const last = e.target.checked && recentOutage(S.settings, new Date());
+    if (last) askResume(last); else flipOutage({ gridDown: e.target.checked });
   } else if (id === 't-cool') {
     flipOutage({ insulinCooling: e.target.checked });
   }

@@ -6,6 +6,8 @@ import { fmtNum, fmtQty } from './format.js';
 export const DEFAULT_SETTINGS = {
   rationPct: 100, waterGalPerPersonDay: 1, stoveHoursPerDay: 1, peopleOverride: null,
   insulinUnitsOverride: null, gridDown: false, gridDownSince: null, insulinCooling: false,
+  foodCarryHours: 0, // hours the fridge was already off just before this outage (see outageChange)
+  lastOutage: null, // { since, endedAt, foodHours, carry, cooling }: lets a mistaken "power is back" be undone
   insulinWarmSince: null, // when the current warm spell started; earlier ones are saved on each item as warmHours
  
   whPerDay: 0, tpRollsPerPersonWeek: 1.5, targetDays: 30, redBelowDays: 14, greenAtDays: 30,
@@ -68,20 +70,28 @@ export function gridDownHours(settings, now) {
   return Math.max(0, (now.getTime() - since) / 3.6e6);
 }
 
+// Hours that count against fridge and freezer food: this outage, plus one that ended just before it.
+export function foodOutHours(settings, now) {
+  return settings && settings.gridDown ? gridDownHours(settings, now) + Math.max(0, num(settings.foodCarryHours)) : 0;
+}
+
+const foodLimitHours = (it) => ({ fridge: FRIDGE_SAFE_HOURS, freezer: FREEZER_SAFE_HOURS }[it.storage] ?? Infinity);
+// Insulin has its own day limits, and plain water does not spoil.
+const goesOff = (it) => it.kind !== 'insulin' && it.kind !== 'water';
+const isFood = (it) => it.kind === 'food' || it.kind === 'pet_food' || it.category === 'food';
+
 // Items that count toward the runway right now.
 export function usableItems(items, settings, now) {
   const today = localDateString(now);
-  const hours = gridDownHours(settings, now);
+  const hours = foodOutHours(settings, now);
   return (items || []).filter((it) => {
     if (!(Number(it.qty) > 0)) return false;
     if (it.expires && it.expires < today) return false;
+    if (it.spoiledAt) return false; // went off in an earlier outage
     if (settings.gridDown) {
       // Insulin is not dropped from the count when the fridge warms: it is limited by its
       // room-temperature life instead (see the grid-down cap in computeRunway).
-      if (it.kind !== 'insulin') {
-        if (it.storage === 'fridge' && hours > FRIDGE_SAFE_HOURS) return false;
-        if (it.storage === 'freezer' && hours > FREEZER_SAFE_HOURS) return false;
-      }
+      if (goesOff(it) && hours > foodLimitHours(it)) return false;
     }
     return true;
   });
@@ -127,7 +137,27 @@ export function insulinHeat(items, settings, now) {
 }
 
 // Flip "Power is out" ({ gridDown }) or "Keeping insulin cool" ({ insulinCooling }).
-// Returns { settings, items }: the settings to save, and the insulin items whose warm time must be saved with them.
+// Returns { settings, items }: the settings to save, and the items that must be saved with them (insulin warm time,
+// and food that went off).
+//
+// Turning "Power is out" back on soon after turning it off is ambiguous, so the dashboard asks and passes `resume`:
+//   'never'  the power never really came back: carry on the old outage, including the gap. This is the cautious answer,
+//            so it is also what happens when nobody says.
+//   'back'   it did come back: a new outage. Within CARRY_HOURS the fridge may not be cold again, so food keeps its hours.
+export const RESUME_ASK_HOURS = 7 * 24;
+export const CARRY_HOURS = 24; // our own cautious choice: no official source gives a number
+
+// The last outage, if it ended recently enough that a new one might really be the same one.
+export function recentOutage(settings, now) {
+  const last = settings && settings.lastOutage;
+  if (!last || settings.gridDown) return null;
+  const ago = (now.getTime() - new Date(last.endedAt).getTime()) / 3.6e6;
+  return ago >= 0 && ago <= RESUME_ASK_HOURS && Number.isFinite(new Date(last.since).getTime()) ? { ...last, hoursAgo: ago } : null;
+}
+
+// Food marked as spoiled that is still listed.
+export const spoiledFood = (items) => (items || []).filter((i) => i.spoiledAt && Number(i.qty) > 0);
+
 export function outageChange(change, items, settings, now) {
   const iso = now.toISOString();
   const bank = () => (items || []).filter((i) => i.kind === 'insulin' && currentWarmHours(i, settings, now) > 0)
@@ -136,9 +166,26 @@ export function outageChange(change, items, settings, now) {
   if (change.gridDown !== undefined) {
     if (!!change.gridDown === !!settings.gridDown) return none; // already so: don't restart the clocks
     // "Keeping insulin cool" always starts off, so a switch left on last time can't hide warm days in this outage.
-    return change.gridDown
-      ? { settings: { gridDown: true, gridDownSince: iso, insulinCooling: false, insulinWarmSince: iso }, items: [] }
-      : { settings: { gridDown: false, gridDownSince: null, insulinCooling: false, insulinWarmSince: null }, items: bank() };
+    if (change.gridDown) {
+      const last = recentOutage(settings, now);
+      if (last && change.resume !== 'back') {
+        return { settings: {
+          gridDown: true, gridDownSince: last.since, foodCarryHours: num(last.carry), lastOutage: null,
+          insulinCooling: !!last.cooling, insulinWarmSince: last.cooling ? null : last.endedAt, // warm time up to endedAt is already saved
+        }, items: [] };
+      }
+      return { settings: {
+        gridDown: true, gridDownSince: iso, foodCarryHours: last && last.hoursAgo <= CARRY_HOURS ? num(last.foodHours) : 0, lastOutage: null,
+        insulinCooling: false, insulinWarmSince: iso,
+      }, items: [] };
+    }
+    const hours = foodOutHours(settings, now);
+    const off = (items || []).filter((i) => isFood(i) && goesOff(i) && Number(i.qty) > 0 && !i.spoiledAt && hours > foodLimitHours(i))
+      .map((i) => ({ ...i, spoiledAt: iso }));
+    return { settings: {
+      gridDown: false, gridDownSince: null, foodCarryHours: 0, insulinCooling: false, insulinWarmSince: null,
+      lastOutage: { since: settings.gridDownSince || iso, endedAt: iso, foodHours: hours, carry: num(settings.foodCarryHours), cooling: !!settings.insulinCooling },
+    }, items: [...bank(), ...off] };
   }
   if (!settings.gridDown || !!change.insulinCooling === !!settings.insulinCooling) return none;
   return change.insulinCooling
@@ -164,7 +211,7 @@ export function usableFor(it, settings, now) {
   let days = Infinity; let reason = null;
   const limit = (d, why) => { if (d < days) { days = d; reason = why; } };
   const nowMs = now.getTime();
-  const hours = gridDownHours(settings, now);
+  const hours = foodOutHours(settings, now);
 
   // Usable through the expiry date, so it ends at the midnight after it.
   const end = localMidnight(it.expires, 1);
@@ -182,7 +229,7 @@ export function usableFor(it, settings, now) {
     // In a warm spell the days keep running out. Back in the fridge they stop, unless they are already used up.
     const left = roomLife(it) - warm;
     if ((settings.gridDown && !settings.insulinCooling) || left <= 0) limit(left, 'heat');
-  } else if (settings.gridDown) {
+  } else if (settings.gridDown && goesOff(it)) {
     if (it.storage === 'fridge') limit((FRIDGE_SAFE_HOURS - hours) / 24, 'fridge');
     if (it.storage === 'freezer') limit((FREEZER_SAFE_HOURS - hours) / 24, 'freezer');
   }
