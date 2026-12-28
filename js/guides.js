@@ -60,7 +60,7 @@ function calcHtml() {
     <h3>Bleach dose calculator</h3>
     <div class="field-pair">
       <label class="field"><span>Gallons of water</span><input type="number" inputmode="decimal" step="any" min="0" value="1" id="calc-gal"></label>
-      <label class="field"><span>Bleach strength</span><select id="calc-pct"><option value="6">6%, or any other from 5% to 9%</option><option value="8.25">8.25%</option></select></label>
+      <label class="field"><span>Bleach strength</span><select id="calc-pct"><option value="6">6% (or 5 to 9%)</option><option value="8.25">8.25%</option></select></label>
     </div>
     <label class="field"><span>Water looks</span><select id="calc-cloudy"><option value="0">Clear</option><option value="1">Cloudy or cold</option></select></label>
     <div class="calc-out" id="calc-out" aria-live="polite">${bleachResultHtml(1, 6, false)}</div>

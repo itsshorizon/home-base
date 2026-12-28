@@ -1,1 +1,60 @@
-/* tools */
+/* Emergency tools: very large buttons and numbers, for shaking hands and bright sun. */
+.tools .t-big { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 64px; padding: 8px 14px; margin: 0 0 10px; font-size: 20px; line-height: 1.2; border-width: 2px; touch-action: manipulation; }
+.tools .t-huge { min-height: 88px; font-size: 23px; font-weight: 800; }
+.tools .t-big small { font-size: 14px; font-weight: 600; opacity: 0.85; }
+.tools .t-wide { width: 100%; min-height: 52px; margin: 0 0 10px; }
+.tools .btn-row .t-wide { margin: 0; }
+.tools .t-911 { background: #c81e1e; border-color: #ff8b8b; color: #fff; }
+.tools .t-good { border-color: var(--green); color: var(--green); }
+.tools .t-white { background: #fff; border-color: #fff; color: #000; }
+.t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
+.t-row { min-height: 84px; display: flex; }
+.t-row .row-title { font-size: 20px; }
+.t-badge { display: block; margin-top: 4px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.t-bar { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 14px; margin: 0 0 12px; border: 2px solid var(--accent); border-radius: var(--radius); color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+.t-bar::before { content: '🩸 Low timer.'; flex: none; }
+
+.t-severe { margin: 0 0 14px; }
+.t-severe .t-two { margin-top: 10px; }
+.tools .t-severe .t-big { margin: 0; min-height: 56px; font-size: 18px; }
+.t-step { font-size: 22px; margin: 4px 0 6px; }
+.t-foods { list-style: none; padding: 0; margin: 0 0 12px; font-size: 17px; }
+.t-foods li { padding: 3px 0; }
+.t-line { font-size: 18px; margin: 0 0 12px; }
+.t-center, .t-round { text-align: center; }
+.t-center { margin: -2px 0 12px; }
+.t-round { font-size: 18px; font-weight: 700; margin: 0; }
+.t-clock { font-size: 84px; font-weight: 800; line-height: 1.1; text-align: center; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.t-clock + .t-line { text-align: center; }
+.t-alert { font-size: 19px; font-weight: 800; color: #ff8b8b; margin: 4px 0 12px; }
+.t-done { background: var(--text); color: var(--bg); border-radius: var(--radius); padding: 18px 14px; margin: 0 0 12px; text-align: center; }
+.t-done b { display: block; font-size: 28px; line-height: 1.15; font-weight: 800; }
+.t-done span { font-size: 17px; font-weight: 700; }
+.t-sound-on { font-weight: 700; color: var(--green); margin: 0 0 6px; min-height: 24px; }
+.tools .t-sound + .hint { margin-bottom: 14px; }
+.t-info { font-size: 16px; }
+.t-input { min-height: 60px !important; font-size: 24px !important; }
+
+.t-first { font-size: 17px; margin-bottom: 4px; }
+.t-first > b { display: block; font-size: 24px; }
+.t-first .t-911 { margin-top: 10px; }
+.t-cpr { font-size: 18px; }
+/* --beat goes 1 -> 0 on every push, 1.8 times a second: under the 3 a second flash limit, and it fades instead of blinking. */
+.t-beat { --beat: 0; height: 210px; margin-bottom: 10px; border-radius: var(--radius); display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); }
+.t-beat span {
+  width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; font-weight: 800; color: #1a0e00;
+  background: var(--accent); border: 4px solid #fff; opacity: calc(0.35 + 0.65 * var(--beat)); transform: scale(calc(1 - 0.22 * var(--beat)));
+}
+@media (prefers-reduced-motion: reduce) { .t-beat span { transform: none; } }
+
+.tool-light { position: fixed; inset: 0; z-index: 100; background: #000; }
+.tool-light-panel { position: absolute; inset: 0; background: #fff; }
+.tool-light-panel.off { background: #000; }
+.tool-light-close {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom)); min-width: 180px; min-height: 64px;
+  border: 3px solid #fff; border-radius: 14px; background: #111; color: #fff; font-size: 20px; font-weight: 800; cursor: pointer;
+}
+.tools .callout > .t-wide { margin: 10px 0 0; }
+.tools .t-line .t-big { margin: 12px 0 0; }
