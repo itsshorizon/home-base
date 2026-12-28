@@ -23,7 +23,8 @@
     {
       "title": "NHLBI (NIH) - Cardiac Arrest: Treatment",
       "url": "https://www.nhlbi.nih.gov/health/cardiac-arrest/treatment"
-    }
+    },
+    {"title": "American Heart Association - 2025 adult CPR steps for lay rescuers", "url": "https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-BLS-Adult-Lay-Rescuer-250514.pdf"}
   ],
   "blocks": [
     {
@@ -78,6 +79,8 @@
       "type": "tip",
       "text": "If a person with diabetes is limp or unresponsive but is still breathing normally, it could be a severe low. Do not start compressions. Give glucagon if you have it and call 911 (see the low blood sugar and glucagon guides). Start CPR if they are not breathing normally."
     },
+    { "type": "tip", "text": "If you think it is an opioid overdose, call 911 and give naloxone (Narcan) if you have it. If they are not breathing normally, start CPR. Do not delay CPR to look for naloxone." },
+    { "type": "source", "n": 5 },
     {
       "type": "h",
       "text": "Using an AED"

@@ -438,7 +438,7 @@ function figurePrint(b) {
 function calcPrint() {
   const rows = [1, 2, 5].map((g) => `<tr><td>${g} gallon${g === 1 ? '' : 's'}</td><td>${bleachDose(g, 6, false)}</td><td>${bleachDose(g, 6, true)}</td><td>${bleachDose(g, 8.25, false)}</td><td>${bleachDose(g, 8.25, true)}</td></tr>`).join('');
   return `<table class="print-table print-dense"><caption>Bleach drops (EPA). Plain unscented bleach. Stir, wait 30 minutes.</caption>
-    <thead><tr><th>Water</th><th>6% clear</th><th>6% cloudy</th><th>8.25% clear</th><th>8.25% cloudy</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <thead><tr><th>Water</th><th>6% clear</th><th>6% cloudy or cold</th><th>8.25% clear</th><th>8.25% cloudy or cold</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function printBlockHtml(block, ctx) {

@@ -2,7 +2,7 @@
   "id": "hazard-extreme-heat",
   "title": "Extreme heat",
   "category": "hazards",
-  "summary": "Above 90°F for 2 to 3 days. Fans don't cool you above 95°F. Know heat stroke (above 103°F) and when to call 911.",
+  "summary": "Above 90°F for 2 to 3 days. Do not use a fan if it is above 90°F indoors. Know heat stroke (above 103°F) and when to call 911.",
   "emergency": false,
   "medical": true,
   "kinds": [],
@@ -19,7 +19,9 @@
     {
       "title": "WTVR: Henrico County heat wave, cooling centers (July 3, 2026)",
       "url": "https://www.wtvr.com/news/local-news/henrico-county-fourth-of-july-heatwave-july-3-2026"
-    }
+    },
+    {"title": "CDC / NIOSH: Heat-related Illnesses", "url": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html"},
+    {"title": "CDC: Clinical Overview of Heat (fan advice)", "url": "https://www.cdc.gov/heat-health/hcp/clinical-overview/heat-children-asthma.html"}
   ],
   "blocks": [
     {
@@ -61,7 +63,7 @@
       "type": "list",
       "items": [
         "No air conditioning? **Go to a cooling center.**",
-        "**Don't rely on a fan.** Fans don't lower body temperature. Don't use them as your main cooling when it's above 95°F outside.",
+        "**Don't rely on a fan.** CDC says to use one only when it is below 90°F indoors. Above that, a fan can make you hotter.",
         "Take cool showers or baths. Drink plenty of fluids. Wear loose, light-colored clothing.",
         "Limit oven use. Avoid hard work in midday heat. Seek shade and wear a wide-brimmed hat.",
         "**Never leave people or pets in a closed car.**",
@@ -77,6 +79,7 @@
       "type": "source",
       "n": 2
     },
+    { "type": "source", "n": 5 },
     {
       "type": "h",
       "text": "Heat illness"
@@ -101,8 +104,8 @@
         ],
         [
           "**Heat stroke**",
-          "Oral temperature above **103°F**, red hot dry skin with **no sweat**, fast strong pulse, dizziness, confusion, unconsciousness",
-          "**Call 911** or get to a hospital now. Move to shade. Cool the person any way you can: cold wet cloths or ice packs on the head, neck, armpits and groin."
+          "Body temperature above **103°F**, confusion, slurred speech, fainting, hot red skin that is **dry or sweaty**, fast strong pulse, throbbing headache",
+          "**Call 911** or get to a hospital now. Move to shade. Cool the person any way you can: cool or cold water up to the neck if you can do it safely, or cold wet cloths or ice packs on the head, neck, armpits and groin. Do not give them anything to drink."
         ]
       ]
     },
@@ -114,9 +117,10 @@
       "type": "source",
       "n": 2
     },
+    { "type": "source", "n": 4 },
     {
       "type": "warning",
-      "text": "Heat stroke is an emergency. Call 911."
+      "text": "Heat stroke is an emergency. Call 911. A person with heat stroke may still be sweating."
     },
     {
       "type": "tip",

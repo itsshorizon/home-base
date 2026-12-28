@@ -84,7 +84,7 @@
         {
           "id": "water-check",
           "text": "**Find out what water Gram's has:** city, well or stored.",
-          "note": "If it is under an advisory, or you are not sure it is safe, boil or treat it first. Use Map, then Find water, for nearby sources.",
+          "note": "If there is an advisory, find out which kind. **Boil water:** boil it for 1 minute first. **Do not drink** or **do not use:** boiling does not help, so use bottled water. Not sure? Use bottled or stored water. Use Map, then Find water, for nearby sources.",
           "guide": "hazard-boil-advisory",
           "source": 4
         },

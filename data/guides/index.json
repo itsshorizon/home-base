@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-02T19:45:59.343Z",
+  "generatedAt": "2026-12-28T03:29:21.379Z",
   "guides": [
     {
       "id": "water-hidden-sources",
@@ -192,7 +192,7 @@
       "id": "hazard-extreme-heat",
       "title": "Extreme heat",
       "category": "hazards",
-      "summary": "Above 90°F for 2 to 3 days. Fans don't cool you above 95°F. Know heat stroke (above 103°F) and when to call 911.",
+      "summary": "Above 90°F for 2 to 3 days. Do not use a fan if it is above 90°F indoors. Know heat stroke (above 103°F) and when to call 911.",
       "emergency": false,
       "medical": true,
       "kinds": []

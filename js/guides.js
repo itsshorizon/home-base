@@ -60,11 +60,11 @@ function calcHtml() {
     <h3>Bleach dose calculator</h3>
     <div class="field-pair">
       <label class="field"><span>Gallons of water</span><input type="number" inputmode="decimal" step="any" min="0" value="1" id="calc-gal"></label>
-      <label class="field"><span>Bleach strength</span><select id="calc-pct"><option value="6">6%</option><option value="8.25">8.25%</option></select></label>
+      <label class="field"><span>Bleach strength</span><select id="calc-pct"><option value="6">6%, or any other from 5% to 9%</option><option value="8.25">8.25%</option></select></label>
     </div>
     <label class="field"><span>Water looks</span><select id="calc-cloudy"><option value="0">Clear</option><option value="1">Cloudy or cold</option></select></label>
     <div class="calc-out" id="calc-out" aria-live="polite">${bleachResultHtml(1, 6, false)}</div>
-    <p class="hint">Check the label: use plain bleach with no scent, thickener or added cleaners. EPA dose: 8 drops per gallon at 6%, 6 drops at 8.25%, doubled for cloudy water.</p>
+    <p class="hint">Check the label: use plain bleach with no scent, thickener or added cleaners. EPA dose: 8 drops per gallon at 6%, 6 drops at 8.25%, doubled for cloudy, colored or very cold water. CDC uses the 6% dose for any bleach from 5% to 9%. After 30 minutes it should smell slightly of chlorine. If not, add the same dose again and wait 15 more minutes. Still no smell? Do not drink it.</p>
   </div>`;
 }
 

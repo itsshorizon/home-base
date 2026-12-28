@@ -9,7 +9,8 @@
   "checkedAt": "2026-10-31",
   "sources": [
     { "title": "National Weather Service - Heat Cramps, Exhaustion, Stroke", "url": "https://www.weather.gov/safety/heat-illness" },
-    { "title": "CDC / NIOSH - Heat-related Illnesses", "url": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html" }
+    { "title": "CDC / NIOSH - Heat-related Illnesses", "url": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html" },
+    {"title": "CDC - Clinical Overview of Heat (fan advice)", "url": "https://www.cdc.gov/heat-health/hcp/clinical-overview/heat-children-asthma.html"}
   ],
   "blocks": [
     { "type": "warning", "text": "**Heat stroke is an emergency. Call 911.** Signs: body temperature above 103°F, confusion, slurred speech, a throbbing headache, hot skin (red, dry or damp), a fast strong pulse, fainting or loss of consciousness, or a seizure. Cool the person while you wait. Do **not** give fluids to someone with heat stroke." },
@@ -20,9 +21,10 @@
       "Move them to a cooler place, ideally air conditioning or at least shade. Take off extra clothing.",
       "Cool them quickly. Cool or cold water immersion is best if you can do it. Otherwise, wet the skin, cover them with cold wet cloths, or soak their clothes in cool water.",
       "Put cold wet cloths or ice on the head, neck, armpits and groin.",
-      "Move air around them. A fan helps only if the heat index is below the high 90s. Above that, a fan can make them hotter."
+      "Move air around them. Wet the skin first. If it is above 90°F, a fan blowing on dry skin can make them hotter (CDC)."
     ] },
     { "type": "source", "n": 2 },
+    { "type": "source", "n": 3 },
     { "type": "p", "text": "NIOSH says body temperature can reach 106°F or higher within 10 to 15 minutes and that heat stroke can be fatal if treatment is delayed." },
     { "type": "source", "n": 2 },
     { "type": "h", "text": "Heat exhaustion" },
