@@ -1,0 +1,121 @@
+{
+  "id": "firstaid-heart-stroke",
+  "title": "Heart attack and stroke",
+  "category": "firstaid",
+  "summary": "Know the signs, call 911 right away, and write down the time it started. Check blood sugar if the person has diabetes.",
+  "emergency": true,
+  "medical": true,
+  "kinds": [],
+  "checkedAt": "2026-12-28",
+  "sources": [
+    {
+      "title": "CDC - Treatment and Intervention for Stroke",
+      "url": "https://www.cdc.gov/stroke/treatment/index.html"
+    },
+    {
+      "title": "American Stroke Association - Stroke Symptoms and Warning Signs",
+      "url": "https://www.stroke.org/en/about-stroke/stroke-symptoms"
+    },
+    {
+      "title": "American Heart Association - What Are the Warning Signs of Heart Attack?",
+      "url": "https://www.heart.org/en/-/media/Files/Health-Topics/Answers-by-Heart/What-Are-the-Warning-Signs-of-Heart-Attack.pdf"
+    },
+    {
+      "title": "American Heart Association - First Aid Guidelines (aspirin for chest pain)",
+      "url": "https://cpr.heart.org/en/resuscitation-science/first-aid-guidelines/first-aid"
+    },
+    {
+      "title": "StatPearls (NCBI Bookshelf) - Stroke Mimics",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK541044/"
+    },
+    {
+      "title": "American Stroke Association - Aspirin and Dual Antiplatelet Therapy",
+      "url": "https://www.stroke.org/en/health-topics/heart-attack/treatment-of-a-heart-attack/aspirin-and-heart-disease"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "warning",
+      "text": "**Call 911 now** for signs of a heart attack or stroke, even if they go away. Do not drive yourself and do not wait to see if it gets better."
+    },
+    {
+      "type": "source",
+      "n": 1
+    },
+    {
+      "type": "h",
+      "text": "Stroke: check F.A.S.T."
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Face:** ask them to smile. Does one side droop?",
+        "**Arms:** ask them to raise both arms. Does one drift down?",
+        "**Speech:** ask them to repeat a simple phrase. Is it slurred or strange?",
+        "**Time:** any one of these means call 911. **Write down when it started.** Some treatments only work in the first 3 hours."
+      ]
+    },
+    {
+      "type": "source",
+      "n": 1
+    },
+    {
+      "type": "p",
+      "text": "Other sudden signs: numbness or weakness on one side, confusion, trouble seeing, trouble walking or keeping balance, or a severe headache with no known cause."
+    },
+    {
+      "type": "source",
+      "n": 2
+    },
+    {
+      "type": "warning",
+      "text": "**Diabetes: check blood sugar too.** A low can look like a stroke, with slurred speech, confusion or one-sided weakness. Call 911 first, then check. If it is low, follow the low blood sugar guide. If they cannot swallow safely, give nothing by mouth. A low reading does not rule out a stroke, so do not cancel the ambulance."
+    },
+    {
+      "type": "source",
+      "n": 5
+    },
+    {
+      "type": "h",
+      "text": "Heart attack signs"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Pressure, squeezing, fullness or pain in the chest",
+        "Pain in one or both arms, the back, neck, jaw or stomach",
+        "Shortness of breath",
+        "Cold sweat, nausea or lightheadedness",
+        "Women often have chest pain too, but may instead have shortness of breath, nausea or vomiting, or back or jaw pain"
+      ]
+    },
+    {
+      "type": "source",
+      "n": 3
+    },
+    {
+      "type": "h",
+      "text": "Heart attack: what to do"
+    },
+    {
+      "type": "steps",
+      "items": [
+        "**Call 911 first.** Never delay the call to take aspirin.",
+        "While you wait, an alert adult with chest pain can **chew and swallow aspirin**: one 325 mg tablet, or 2 to 4 low-dose 81 mg tablets. **Not** if they are allergic, or a doctor has told them not to take it. The 911 operator can help you decide.",
+        "If they collapse and are not breathing normally, start CPR. Use an AED if there is one. See the CPR guide."
+      ]
+    },
+    {
+      "type": "source",
+      "n": 4
+    },
+    {
+      "type": "warning",
+      "text": "The aspirin step is for **heart attack chest pain only**. Do not give it for stroke signs unless 911 or a doctor tells you to. Some strokes are caused by bleeding, and aspirin could make them worse."
+    },
+    {
+      "type": "source",
+      "n": 6
+    }
+  ]
+}

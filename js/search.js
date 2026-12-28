@@ -36,6 +36,7 @@ export const ALIASES = {
   'guide:t1d-go-kit': ['diabetes supplies', 'diabetes kit', 'diabetes bag', 'diabetes go bag', 'pack diabetes', 'diabetes evacuate', 'diabetes'],
   // first aid
   'guide:firstaid-cpr': ['not breathing', 'stopped breathing', 'no pulse', 'heart stopped', 'cardiac arrest', 'chest compressions', 'collapsed', 'unconscious', 'unresponsive', 'passed out', 'wont wake up', 'defibrillator', 'aed', 'cpr', 'drowning', 'drowned', 'overdose not breathing', 'electrocuted'],
+  'guide:firstaid-heart-stroke': ['stroke', 'heart attack', 'chest pain', 'face drooping', 'droopy face', 'slurred speech', 'arm weakness', 'one side numb', 'chest pressure', 'arm pain'],
   'guide:firstaid-choking': ['choking', 'choke', 'cant breathe', 'not breathing', 'heimlich', 'food stuck', 'food stuck throat', 'baby choking', 'swallowed something', 'object stuck throat'],
   'guide:firstaid-bleeding': ['bleeding', 'wont stop bleeding', 'bleeding bad', 'lots of blood', 'blood everywhere', 'deep cut', 'tourniquet', 'gunshot', 'stabbed', 'stab wound', 'arterial bleeding', 'cut artery', 'blood'],
   'guide:firstaid-wounds': ['cut', 'cut finger', 'cut hand', 'deep cut', 'stitches', 'infected', 'infection', 'scrape', 'gash', 'puncture', 'stepped on nail', 'rusty nail', 'tetanus', 'wound', 'animal bite', 'dog bite'],

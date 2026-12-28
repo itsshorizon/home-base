@@ -153,6 +153,7 @@ const PRECACHE = [
   'data/guides/firstaid-wounds.json',
   'data/guides/firstaid-dehydration.json',
   'data/guides/firstaid-cpr.json',
+  'data/guides/firstaid-heart-stroke.json',
   'data/guides/firstaid-heat-illness.json',
   'data/guides/firstaid-kit-checklist.json',
   'data/guides/firstaid-cold.json',

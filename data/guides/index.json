@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T03:29:21.379Z",
+  "generatedAt": "2026-12-28T03:32:09.815Z",
   "guides": [
     {
       "id": "water-hidden-sources",
@@ -479,6 +479,15 @@
       "title": "Hands-only CPR and AED (adults)",
       "category": "firstaid",
       "summary": "Call 911, push hard and fast in the center of the chest, and use an AED as soon as you have one. Training matters.",
+      "emergency": true,
+      "medical": true,
+      "kinds": []
+    },
+    {
+      "id": "firstaid-heart-stroke",
+      "title": "Heart attack and stroke",
+      "category": "firstaid",
+      "summary": "Know the signs, call 911 right away, and write down the time it started. Check blood sugar if the person has diabetes.",
       "emergency": true,
       "medical": true,
       "kinds": []

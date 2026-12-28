@@ -54,7 +54,8 @@ const QUERIES = [
   ['gmrs', 'guide:gmrs-frs'], ['walkie talkies', 'guide:gmrs-frs'], ['no cell service', 'guide:comms-pace'], ['meshtastic wont connect', 'comms:mesh-troubleshoot'],
   ['go bag', 'plan:gobag'], ['backup', 'screen:settings'], ['weak spots', 'screen:weakspots'], ['beans', 'item:i3'], ['clorox', 'item:i2'],
   ['test smoke alarms', 'upkeep:smoke-co-test'], ['poison', 'local:contact-Poison Help (Poison Control)'],
-  ['stroke', 'local:contact-911 (Henrico Emergency Communications)'], ['heart attack', 'local:contact-911 (Henrico Emergency Communications)'],
+  ['stroke', 'guide:firstaid-heart-stroke'], ['heart attack', 'guide:firstaid-heart-stroke'], ['chest pain', 'guide:firstaid-heart-stroke'],
+  ['face drooping', 'guide:firstaid-heart-stroke'],
 ];
 
 for (const [q, want] of QUERIES) {

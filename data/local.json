@@ -16,7 +16,7 @@
       "url": null,
       "source": "https://www.wtvr.com/news/local-news/henrico-schools-offices-courts-closed-monday-jan-25-2026",
       "checkedAt": "2026-10-31",
-      "notes": "Number printed in a Jan 2026 WTVR article quoting the county; henrico.gov contact pages returned HTTP 403 so the county page itself was not opened."
+      "notes": "Number printed in a January 2026 WTVR article quoting the county. Not yet checked against the county's own page."
     },
     {
       "name": "Henrico County Emergency Management",
@@ -37,10 +37,10 @@
     {
       "name": "Poison Help (Poison Control)",
       "phone": "1-800-222-1222",
-      "purpose": "Free, expert, confidential poison advice. The site notes the National Capital Poison Center closed its call center on March 31, 2025; the number is still listed. Call 911 for collapse, seizure, trouble breathing.",
-      "url": "https://www.poison.org/",
-      "source": "https://www.poison.org/",
-      "checkedAt": "2026-10-31"
+      "purpose": "Free, expert, confidential poison advice, 24 hours a day. Connects you to your local poison center. Call 911 for collapse, seizure or trouble breathing.",
+      "url": "https://poisonhelp.hrsa.gov/",
+      "source": "https://poisonhelp.hrsa.gov/the-poison-help-line/index.html",
+      "checkedAt": "2026-12-28"
     },
     {
       "name": "211 Virginia",
@@ -212,7 +212,7 @@
       "url": "https://alert.henrico.gov",
       "source": "https://henrico.gov/",
       "checkedAt": "2026-10-31",
-      "notes": "henrico.gov's home page links 'Henrico County Alert' to alert.henrico.gov and 'Henrico County Emergency Alerts' to henrico.gov/services/henrico-alert/ (403 to my fetch). alert.henrico.gov redirects to an Everbridge member login page, which I did not open or use. Sign up is opt-in for cell, landline-alternate and email; WWBT reports the county asked residents with a Henrico address to register and keep contacts current. Older pages reference henricoalert.org."
+      "notes": "henrico.gov's home page links 'Henrico County Alert' to alert.henrico.gov and 'Henrico County Emergency Alerts' to henrico.gov/services/henrico-alert/. alert.henrico.gov redirects to an Everbridge member login page, Sign up is opt-in for cell, landline-alternate and email; WWBT reports the county asked residents with a Henrico address to register and keep contacts current. Older pages reference henricoalert.org."
     },
     {
       "name": "211 Virginia text alerts",
