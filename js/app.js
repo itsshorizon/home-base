@@ -14,6 +14,9 @@ import * as mapView from './views/map.js';
 import * as commsView from './views/comms.js';
 import * as plansView from './views/plans.js';
 import * as printView from './views/print.js';
+import * as toolsView from './views/tools.js';
+import * as upkeepView from './views/upkeep.js';
+import * as searchView from './views/search.js';
 import { requestPersist } from './db.js';
 import { initQueue, queueCounts } from './queue.js';
 
@@ -41,6 +44,10 @@ const ROUTES = [
   { re: /^\/comms$/, name: 'comms', view: commsView, tab: null },
   { re: /^\/plans$/, name: 'plans', view: plansView, tab: null },
   { re: /^\/plans\/([^/]+)$/, name: 'plan', view: plansView, tab: null },
+  { re: /^\/tools$/, name: 'tools', view: toolsView, tab: null },
+  { re: /^\/tools\/([^/]+)$/, name: 'tool', view: toolsView, tab: null },
+  { re: /^\/upkeep$/, name: 'upkeep', view: upkeepView, tab: null },
+  { re: /^\/search$/, name: 'search', view: searchView, tab: null },
   { re: /^\/print$/, name: 'print', view: printView, tab: null },
   { re: /^\/print\/([^/]+)$/, name: 'printpart', view: printView, tab: null },
 ];

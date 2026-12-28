@@ -1,0 +1,1 @@
+// search: pure logic
