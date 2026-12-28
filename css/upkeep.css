@@ -1,0 +1,37 @@
+/* Upkeep (#/upkeep) */
+.uk-intro { margin-bottom: 14px; }
+.uk-h { margin: 20px 0 6px; font-size: 17px; }
+.uk-h .n { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.uk-note { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+.uk-card { padding: 12px 12px 4px 14px; border-left-width: 4px; }
+.uk-overdue { border-left-color: var(--red); }
+.uk-soon { border-left-color: var(--amber); }
+.uk-new { border-left-color: var(--blue); }
+.uk-done { border-left-color: var(--green); }
+.uk-top { display: flex; gap: 10px; align-items: center; }
+.uk-text { flex: 1; min-width: 0; }
+.uk-title { display: block; font-weight: 700; overflow-wrap: anywhere; line-height: 1.3; }
+.uk-due { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
+.uk-overdue .uk-due { color: #ff8b8b; }
+.uk-soon .uk-due { color: var(--amber); }
+.uk-new .uk-due { color: var(--blue); }
+.uk-later .uk-due { color: var(--muted); }
+.uk-done .uk-due { color: var(--green); }
+.uk-every { display: block; font-size: 13px; color: var(--muted); }
+.uk-top .btn { flex: none; padding: 0 12px; }
+.uk-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 600; font-size: 14px; }
+.uk-more ul { margin: 0 0 10px; padding-left: 20px; }
+.uk-more li { margin-bottom: 6px; }
+.uk-src { font-size: 13px; color: var(--muted); margin: 0; }
+.uk-src a, .uk-link { display: inline-flex; align-items: center; min-height: 44px; }
+.uk-warn { background: rgba(239, 68, 68, 0.12); border: 1px solid var(--red); border-radius: 8px; padding: 10px; font-weight: 600; margin: 0 0 10px; }
+.uk-warn a { display: flex; align-items: center; min-height: 44px; font-size: 13px; }
+.uk-more .btn { margin: 4px 0 12px; }
+.uk-hidden { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.uk-hidden > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.uk-hidden small { display: block; color: var(--muted); font-size: 13px; }
+.uk-hidden-box > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-weight: 600; }
+.uk-check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; min-height: 44px; cursor: pointer; }
+.uk-check input { width: 26px; height: 26px; flex: none; margin: 0; accent-color: var(--accent); }
+.uk-check small { display: block; color: var(--muted); font-size: 13px; }
+.uk-sheet .btn-row .btn { flex: 1 1 40%; }

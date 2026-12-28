@@ -1,0 +1,23 @@
+/* Search everything (#/search) */
+.search-title { margin-bottom: 12px; }
+#search-q { min-height: 52px; font-size: 18px; border-width: 2px; }
+.search-status { min-height: 20px; margin: 2px 0 8px; }
+.search-list { list-style: none; margin: 0; padding: 0; }
+.search-row { align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 12px; margin-bottom: 8px; }
+.search-row .emoji { margin-top: 2px; }
+.search-row .chev { align-self: center; }
+.search-row .row-title, .search-snip { overflow-wrap: anywhere; }
+.search-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.search-snip { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: #c3cec7; }
+.search-row mark { background: rgba(255, 138, 31, 0.28); color: #fff; border-radius: 3px; padding: 0 1px; }
+.search-local-top { display: flex; gap: 10px; }
+.search-call { width: 100%; margin-top: 10px; min-height: 48px; }
+.search-local summary { min-height: 44px; display: flex; align-items: center; color: var(--blue); font-weight: 600; cursor: pointer; }
+.search-local details p { font-size: 14px; overflow-wrap: anywhere; }
+.search-links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 16px; margin-bottom: -8px; }
+.search-links a, .search-links span { display: inline-flex; align-items: center; min-height: 44px; }
+.search-src { font-size: 13px; color: var(--muted); }
+a.search-src { text-decoration: underline; }
+.search-try { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.search-try .btn { min-height: 48px; padding: 0 8px; }
+.search-help { font-size: 14px; }

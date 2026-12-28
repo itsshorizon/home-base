@@ -1,0 +1,319 @@
+{
+ "checkedAt": "2026-12-28",
+ "tasks": [
+  {
+   "id": "smoke-co-test",
+   "icon": "🚨",
+   "title": "Test smoke and CO alarms",
+   "every": {
+    "n": 1,
+    "unit": "month"
+   },
+   "how": [
+    "Press and hold the test button on every alarm until it sounds.",
+    "No sound, or a weak one: change the battery and test again. Still nothing: replace the alarm.",
+    "Look for the date on the back. Smoke alarms need replacing 10 years after they were made. For CO alarms, follow the date or instructions from the maker."
+   ],
+   "source": "https://www.cpsc.gov/Newsroom/News-Releases/2026/Winter-Storm-May-Knock-Out-Power-CPSC-Warns-of-Deadly-Carbon-Monoxide-and-Fire-Risks",
+   "sourceName": "CPSC",
+   "says": "Test CO and smoke alarms monthly.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/guide/co-safety",
+    "label": "Carbon monoxide guide"
+   }
+  },
+  {
+   "id": "alarm-batteries",
+   "icon": "🔋",
+   "title": "Change smoke and CO alarm batteries",
+   "every": {
+    "n": 1,
+    "unit": "year"
+   },
+   "how": [
+    "Put fresh batteries in every alarm, including the backup battery in wired alarms.",
+    "Skip alarms with a sealed 10-year battery. Those cannot be changed.",
+    "Test each alarm after."
+   ],
+   "source": "https://www.cpsc.gov/Newsroom/News-Releases/2025/Theres-a-Chill-in-the-Air-Stay-Warm-Safely-Be-Cautious-When-Using-Generators-Furnaces-and-Space-Heaters",
+   "sourceName": "CPSC",
+   "says": "Replace batteries at least once every year, or install alarms with sealed 10-year batteries.",
+   "checkedAt": "2026-12-28"
+  },
+  {
+   "id": "extinguisher",
+   "icon": "🧯",
+   "title": "Check the fire extinguisher",
+   "every": {
+    "n": 1,
+    "unit": "month"
+   },
+   "how": [
+    "It is where it should be and easy to reach.",
+    "The gauge needle is in the green.",
+    "The pin is in, and the hose and body are not cracked, rusty or leaking."
+   ],
+   "source": "https://www.nfpa.org/news-and-research/publications-and-media/blogs-landing-page/nfpa-today/blog-posts/2020/10/30/guide-to-fire-extinguisher-inspection-testing-and-maintenance",
+   "sourceName": "NFPA",
+   "says": "Inspect when first installed and once a month after that.",
+   "checkedAt": "2026-12-28"
+  },
+  {
+   "id": "water-rotate",
+   "icon": "💧",
+   "title": "Replace water you stored yourself",
+   "every": {
+    "n": 6,
+    "unit": "month"
+   },
+   "how": [
+    "Empty, clean and refill containers you filled from the tap. Write today's date on them.",
+    "Use the old water for plants or flushing.",
+    "Sealed store-bought water is different: go by the date on the bottle."
+   ],
+   "source": "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html",
+   "sourceName": "CDC",
+   "says": "If you fill containers yourself, replace the water every 6 months.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/guide/water-how-much",
+    "label": "Water storage guide"
+   }
+  },
+  {
+   "id": "food-rotate",
+   "icon": "🥫",
+   "title": "Rotate stored food",
+   "every": {
+    "n": 6,
+    "unit": "month"
+   },
+   "how": [
+    "Move older food to the front and new food to the back.",
+    "Throw out cans that are swollen, badly dented, rusted or expired.",
+    "Update what you used in Inventory."
+   ],
+   "source": "https://www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf",
+   "sourceName": "Ready.gov",
+   "says": "Check your needs every six months, and keep older items in front.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/inventory",
+    "label": "Open Inventory"
+   }
+  },
+  {
+   "id": "power-banks",
+   "icon": "🔌",
+   "title": "Recharge power banks",
+   "every": {
+    "n": 3,
+    "unit": "month"
+   },
+   "how": [
+    "Plug in every power bank. Charge it even if it still shows some power.",
+    "Do not use one that is swollen, hot, cracked or leaking.",
+    "Store them cool and dry. Your maker's manual wins if it says something different."
+   ],
+   "source": "https://service.anker.com/article-description/Power-Bank-Safety-Guide",
+   "sourceName": "Anker",
+   "says": "Recharge every 3 months in storage. Other brands may differ.",
+   "checkedAt": "2026-12-28"
+  },
+  {
+   "id": "power-station",
+   "icon": "🔋",
+   "title": "Recharge the power station",
+   "every": {
+    "n": 3,
+    "unit": "month"
+   },
+   "how": [
+    "Run it down some, then charge it back up.",
+    "Plug in a lamp or phone to be sure the outlets work.",
+    "Check your own manual. This interval is from one maker."
+   ],
+   "source": "https://service.anker.com/article-description/How-to-store-and-maintain-the-powerhouse",
+   "sourceName": "Anker",
+   "says": "Discharge to 30% and recharge to 100% every three months. Other brands may differ.",
+   "checkedAt": "2026-12-28",
+   "needs": "power_station",
+   "needsText": "Shown when a power station is in Inventory"
+  },
+  {
+   "id": "generator-run",
+   "icon": "⚙️",
+   "title": "Test run the generator",
+   "every": {
+    "n": 1,
+    "unit": "month"
+   },
+   "how": [
+    "Outdoors only, at least 20 feet from the house, with the exhaust pointing away. Never in a garage, shed, porch or carport, even with the doors open.",
+    "Check the oil, then run it about 30 minutes with something with a motor plugged in, like a box fan.",
+    "Let it cool before you refuel or put it away."
+   ],
+   "source": "https://support.generac.com/s/article/How-Do-I-Maintain-My-Generac-Portable-Generator",
+   "sourceName": "Generac",
+   "says": "Run it once a month for about 30 minutes with a load. Other brands may differ, so check your manual.",
+   "checkedAt": "2026-12-28",
+   "needs": "generator",
+   "needsText": "Shown when a generator is in Inventory",
+   "warning": {
+    "text": "Run it outdoors only. Exhaust has carbon monoxide, which you cannot see or smell and which can kill in minutes.",
+    "source": "https://www.cpsc.gov/Newsroom/News-Releases/2026/Winter-Storm-May-Knock-Out-Power-CPSC-Warns-of-Deadly-Carbon-Monoxide-and-Fire-Risks",
+    "sourceName": "CPSC",
+    "checkedAt": "2026-12-28"
+   },
+   "link": {
+    "href": "#/guide/generator-safety",
+    "label": "Generator safety guide"
+   }
+  },
+  {
+   "id": "lights-radio",
+   "icon": "🔦",
+   "title": "Test flashlights and the weather radio",
+   "every": {
+    "n": 3,
+    "unit": "month"
+   },
+   "how": [
+    "Turn on each flashlight, lantern and radio.",
+    "Take out dead or leaking batteries. Check you have spares in each size."
+   ],
+   "source": null,
+   "suggestion": true,
+   "checkedAt": "2026-12-28"
+  },
+  {
+   "id": "go-bag",
+   "icon": "🎒",
+   "title": "Check the go bag",
+   "every": {
+    "n": 6,
+    "unit": "month"
+   },
+   "how": [
+    "Swap anything expired, used or outgrown.",
+    "Check that clothes fit and suit the season.",
+    "Check papers, cash, chargers and medicine."
+   ],
+   "source": "https://www.cdc.gov/disability-emergency-preparedness/people-with-disabilities/build-a-kit.html",
+   "sourceName": "CDC",
+   "says": "Check emergency kits every 6 months so everything is current and works.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/plans",
+    "label": "Open packing lists"
+   }
+  },
+  {
+   "id": "first-aid-kit",
+   "icon": "⛑️",
+   "title": "Check the first aid kit",
+   "every": {
+    "n": 6,
+    "unit": "month"
+   },
+   "how": [
+    "Replace what was used or has expired.",
+    "Check gloves, tape and wipes, which dry out."
+   ],
+   "source": "https://www.cdc.gov/disability-emergency-preparedness/people-with-disabilities/build-a-kit.html",
+   "sourceName": "CDC",
+   "says": "Check emergency kits every 6 months so everything is current and works.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/guide/firstaid-kit-checklist",
+    "label": "First aid kit checklist"
+   }
+  },
+  {
+   "id": "supply-dates",
+   "icon": "🩸",
+   "title": "Check glucagon and insulin dates",
+   "every": {
+    "n": 3,
+    "unit": "month"
+   },
+   "how": [
+    "Read the date on every glucagon and every box of insulin, at home and in every bag.",
+    "Also check strips, sensors and glucose tabs.",
+    "Use kit supplies day to day before they expire, and replace them. Ask your pharmacy early about refills."
+   ],
+   "source": "https://yourdiabetescompass.cdc.gov/creating-community",
+   "sourceName": "CDC",
+   "says": "Check expiration dates every few months. CDC gives no exact number, so we use 3 months.",
+   "checkedAt": "2026-12-28",
+   "t1d": true,
+   "medical": true,
+   "privateTitle": "Check supply dates",
+   "link": {
+    "href": "#/guide/t1d-go-kit",
+    "label": "Diabetes go kit guide"
+   }
+  },
+  {
+   "id": "yearly-review",
+   "icon": "🏠",
+   "title": "Review the whole plan",
+   "every": {
+    "n": 1,
+    "unit": "year"
+   },
+   "how": [
+    "Has anyone moved in or out, or changed medicine, size or school?",
+    "Update Household, the family plan and the packing lists."
+   ],
+   "source": "https://www.ready.gov/kit",
+   "sourceName": "Ready.gov",
+   "says": "Re-think your needs every year and update your kit as your family's needs change.",
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/plans",
+    "label": "Open Plans"
+   }
+  },
+  {
+   "id": "binder",
+   "icon": "🖨️",
+   "title": "Print a fresh binder",
+   "every": {
+    "n": 6,
+    "unit": "month"
+   },
+   "how": [
+    "Print it again so paper matches the app.",
+    "Recycle the old copy. Shred pages with private details."
+   ],
+   "source": null,
+   "suggestion": true,
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/print",
+    "label": "Print binder"
+   }
+  },
+  {
+   "id": "app-backup",
+   "icon": "💾",
+   "title": "Back up Home Base",
+   "every": {
+    "n": 1,
+    "unit": "month"
+   },
+   "how": [
+    "Go to Settings and download a backup. Save it somewhere that is not this phone."
+   ],
+   "source": null,
+   "suggestion": true,
+   "checkedAt": "2026-12-28",
+   "link": {
+    "href": "#/settings",
+    "label": "Open Settings"
+   }
+  }
+ ]
+}

@@ -355,12 +355,16 @@ const orDash = (v) => (str(v) ? esc(str(v)) : '—');
 
 // ---------- radio quick card ----------
 // A table entry is left out when an `unverified` claim in comms.json mentions its callsign: the claim is still unconfirmed.
+// A claim with a `flags` list says exactly which callsigns it casts doubt on ([] = it only mentions one that is confirmed).
 export function unverifiedTexts(comms) {
   return arr(comms && comms.unverified).map((u) => `${str(u && u.claim)} ${str(u && u.why)}`.toLowerCase());
 }
 export function isFlagged(comms, ...ids) {
-  const texts = unverifiedTexts(comms);
-  return ids.map(str).filter((t) => t.length >= 3).some((t) => texts.some((x) => x.includes(t.toLowerCase())));
+  const names = ids.map(str).filter((t) => t.length >= 3).map((t) => t.toLowerCase());
+  const claims = arr(comms && comms.unverified);
+  if (claims.some((u) => u && arr(u.flags).some((f) => names.includes(str(f).toLowerCase())))) return true;
+  const texts = unverifiedTexts({ unverified: claims.filter((u) => !(u && Array.isArray(u.flags))) });
+  return names.some((t) => texts.some((x) => x.includes(t)));
 }
 export const verifiedNoaa = (comms) => arr(comms && comms.noaaWeatherRadio).filter((w) => w && Number.isFinite(Number(w.freqMHz)) && !isFlagged(comms, w.callsign));
 const verifiedEas = (comms) => arr(comms && comms.broadcastEAS).filter((e) => e && !isFlagged(comms, e.call));
@@ -438,7 +442,7 @@ function figurePrint(b) {
 function calcPrint() {
   const rows = [1, 2, 5].map((g) => `<tr><td>${g} gallon${g === 1 ? '' : 's'}</td><td>${bleachDose(g, 6, false)}</td><td>${bleachDose(g, 6, true)}</td><td>${bleachDose(g, 8.25, false)}</td><td>${bleachDose(g, 8.25, true)}</td></tr>`).join('');
   return `<table class="print-table print-dense"><caption>Bleach drops (EPA). Plain unscented bleach. Stir, wait 30 minutes.</caption>
-    <thead><tr><th>Water</th><th>6% clear</th><th>6% cloudy</th><th>8.25% clear</th><th>8.25% cloudy</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <thead><tr><th>Water</th><th>6% clear</th><th>6% cloudy or cold</th><th>8.25% clear</th><th>8.25% cloudy or cold</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function printBlockHtml(block, ctx) {

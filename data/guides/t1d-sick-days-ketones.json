@@ -37,12 +37,12 @@
     { "type": "h", "text": "What the ketone readings mean" },
     { "type": "table", "headers": ["Blood ketones (mmol/L)", "Urine ketones", "What it means and what to do"], "rows": [
       ["Under 0.6", "Negative or trace", "Normal for type 1. Keep monitoring if sick."],
-      ["0.6 to 1.5", "Small", "Watch closely. If you are ill, call your diabetes team and follow your ketone plan."],
-      ["1.5 to 3.0", "Moderate", "Risk of DKA. Call your care team right away and follow your ketone plan."],
-      ["Above 3.0", "Large", "Medical emergency. Call your care team immediately and possibly go to the ER."]
+      ["0.6 to 1.5", "Small", "Follow your ketone plan now and recheck in 1 to 2 hours. Call your diabetes team if you feel sick, or if the number is 1.0 or higher."],
+      ["1.6 to 3.0", "Moderate", "**High risk of DKA. Go to the ER now**, unless your diabetes team has told you otherwise."],
+      ["Above 3.0", "Large", "**Medical emergency. Call 911 or go to the ER now.**"]
     ] },
     { "type": "source", "n": 5 },
-    { "type": "tip", "text": "Sources differ a little. The ADA says to seek emergency care right away at blood ketones of 1.6 mmol/L or higher. If you cannot reach your team, use the stricter number and go. Your own team's written plan overrides this table." },
+    { "type": "tip", "text": "Sources differ a little. This table uses the stricter ADA number: emergency care right away at blood ketones of 1.6 mmol/L or higher. Breakthrough T1D says to call your care team first between 1.5 and 3.0. Your own team's written plan overrides this table." },
     { "type": "source", "n": 4 },
     { "type": "h", "text": "Signs of DKA" },
     { "type": "list", "items": [
@@ -54,7 +54,7 @@
     { "type": "source", "n": 2 },
     { "type": "h", "text": "When to call your team versus go to the ER" },
     { "type": "p", "text": "**Call your doctor** (MedlinePlus) for: glucose above 240 mg/dL for more than a day; moderate or large urine ketones; vomiting or diarrhea for more than 4 hours; fever of 100°F or higher; severe pain or chest pain; confusion; vision, speech or balance problems. If they do not answer promptly, go to the ER." },
-    { "type": "p", "text": "**Go to the ER** (CDC) for: trouble breathing; ketones in urine; not able to keep liquids down for more than 4 hours, or food down for more than 24 hours; vomiting or severe diarrhea for more than 6 hours; losing 5 pounds or more during the illness; blood sugar under 60 mg/dL; fever over 101°F for 24 hours. Have someone else drive you." },
+    { "type": "p", "text": "**If you have type 1 diabetes and you are vomiting and cannot keep fluids down, go now. Do not wait for the hours listed here.** **Go to the ER** (CDC) for: trouble breathing; ketones in urine; not able to keep liquids down for more than 4 hours, or food down for more than 24 hours; vomiting or severe diarrhea for more than 6 hours; losing 5 pounds or more during the illness; blood sugar under 60 mg/dL; fever over 101°F for 24 hours. Have someone else drive you." },
     { "type": "source", "n": 6 },
     { "type": "h", "text": "If you wear an insulin pump" },
     { "type": "p", "text": "High sugar with ketones can mean the pump, pod or infusion site is failing. Tandem says to test ketones if glucose is above 250 mg/dL two times in a row or does not come down after a correction, change the whole infusion set and site, correct by syringe or pen, drink 8 to 12 ounces of sugar-free fluid every 30 minutes, and check every 1 to 2 hours until it is back to normal. If it will not come down, or vomiting starts, contact your provider, go to the ER, or call 911. See the pump failure guide for more." },

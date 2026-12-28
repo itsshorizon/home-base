@@ -42,26 +42,38 @@ export const FIELD_META = {
 export const ROOM_TEMP_DAYS = {
   humalog: 28, admelog: 28, lyumjev: 28, novolog: 28, fiasp: 28, apidra: 28,
   lantus: 28, basaglar: 28, levemir: 42, toujeo: 56, tresiba: 56,
-  humulin_r: 31, humulin_n: 31, novolin: 42, other: 28,
+  humulin_r: 31, humulin_n: 31, humulin_n_pen: 14, novolin: 42, novolin_pen: 28, other: 28,
 };
+
+// Room-temperature life for one actual item. Some numbers depend on more than the brand:
+//  - Humulin N pens last 14 days and Novolin pens 28; their vials last longer. (Lilly and Novo labels)
+//  - Toujeo's 56 days is only for a pen in use. The label keeps unopened pens in the fridge, so a warm
+//    unopened one gets FDA's general 28-day emergency limit.
+export function roomTempDays(item) {
+  let type = ROOM_TEMP_DAYS[item?.insulinType] !== undefined ? item.insulinType : 'other';
+  if (/\bpens?\b|kwikpen|flexpen/i.test(`${item?.unit || ''} ${item?.name || ''}`) && ROOM_TEMP_DAYS[`${type}_pen`] !== undefined) type = `${type}_pen`;
+  if (type === 'toujeo' && !item.opened) return 28;
+  return ROOM_TEMP_DAYS[type];
+}
 
 export const ROOM_TEMP_LABELS = {
   humalog: 'Humalog', admelog: 'Admelog', lyumjev: 'Lyumjev', novolog: 'NovoLog',
   fiasp: 'Fiasp', apidra: 'Apidra', lantus: 'Lantus', basaglar: 'Basaglar',
   levemir: 'Levemir', toujeo: 'Toujeo', tresiba: 'Tresiba',
-  humulin_r: 'Humulin R (vial)', humulin_n: 'Humulin N (vial)', novolin: 'Novolin (vial)',
+  humulin_r: 'Humulin R (vial)', humulin_n: 'Humulin N (vial)', humulin_n_pen: 'Humulin N (pen)',
+  novolin: 'Novolin (vial)', novolin_pen: 'Novolin (pen)',
   other: 'Other / not sure (28 days)',
 };
 
 // Long-acting (basal) insulins: the ones that can stand in if a pump fails.
-export const LONG_ACTING = ['lantus', 'basaglar', 'levemir', 'toujeo', 'tresiba', 'humulin_n'];
+export const LONG_ACTING = ['lantus', 'basaglar', 'levemir', 'toujeo', 'tresiba', 'humulin_n', 'humulin_n_pen'];
 
 export function insulinLabel(key) {
   return ROOM_TEMP_LABELS[key] || key;
 }
 
 const BLEACH_INSTRUCTIONS =
-  'EPA: 6% bleach — 8 drops per gallon; 8.25% — 6 drops per gallon. Double for cloudy water. ' +
+  'EPA: 6% bleach — 8 drops per gallon; 8.25% — 6 drops per gallon. Double for cloudy, colored or very cold water. ' +
   'Stir, wait 30 min; should smell faintly of chlorine. Use plain unscented bleach only. ' +
   'Bleach loses strength after ~1 year.';
 

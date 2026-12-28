@@ -1,5 +1,7 @@
 // Settings: backup/restore, AI key, storage, version, danger zone (#/settings)
-import { exportAll, importAll, getSettings, saveSettings, requestPersist, eraseAll } from '../db.js';
+import { exportAll, importAll, countAll, getUndoInfo, undoLastRestore, getSettings, saveSettings, requestPersist, eraseAll } from '../db.js';
+import { parseBackupText, checkBackup, countRecords, compareCounts, restoreErrorText, MAX_BACKUP_BYTES } from '../backup.js';
+import { openSheet } from '../sheet.js';
 import { esc, fmtNum, toISODate } from '../format.js';
 import { BUILD_ID, checkForUpdate } from '../app.js';
 import { getMapStatus, downloadMap, deleteMap } from '../mapcache.js';
@@ -15,10 +17,34 @@ function keyStatus(key) {
 }
 export function destroy() { if (cleanup) cleanup(); cleanup = null; }
 
-function lastBackupText(iso) {
-  if (!iso) return 'No backup yet.';
+function whenText(iso) {
   const d = new Date(iso);
-  return `Last backup: ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+function lastBackupText(iso) {
+  return iso ? `Last backup: ${whenText(iso)}` : 'No backup yet.';
+}
+
+// The "what will change" table: what is on the phone now against what it will be.
+function changeTable({ rows }, afterHead) {
+  const cell = 'padding:8px 0 8px 10px;text-align:right;border-bottom:1px solid var(--border)';
+  const side = 'padding:8px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--border)';
+  const words = (r) => (r.kept ? '<span class="muted">Kept as is</span>' : r.store === 'settings' ? (r.after ? 'Replaced' : 'Defaults') : `<b>${r.after}</b>`);
+  return `<table style="width:100%;border-collapse:collapse;margin:12px 0">
+    <thead class="small muted"><tr><th scope="col" style="${side}"></th><th scope="col" style="${cell}">Phone now</th><th scope="col" style="${cell}">${esc(afterHead)}</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr><th scope="row" style="${side}">${esc(r.label)}</th><td style="${cell}">${r.store === 'settings' ? (r.before ? 'Yes' : 'None') : r.before}</td><td style="${cell}">${words(r)}</td></tr>`).join('')}</tbody></table>
+    ${rows.some((r) => r.kept) ? '<p class="small muted">"Kept as is" means the file has nothing usable for that part, so your phone\'s copy stays.</p>' : ''}`;
+}
+
+const warnings = ({ emptied }) => emptied.map((t) => `<p class="error" style="margin:0 0 8px">${esc(t)}</p>`).join('');
+
+const MAX_NOTES = 50; // a badly damaged file could have thousands
+function notesHtml(notes) {
+  if (!notes.length) return '';
+  const more = notes.length - MAX_NOTES;
+  return `<h3>Fixed or left out (${notes.length})</h3>
+    <ul class="small" style="padding-left:20px;margin:6px 0 12px;overflow-wrap:anywhere">${notes.slice(0, MAX_NOTES).map((n) => `<li>${esc(n)}</li>`).join('')}${more > 0 ? `<li>And ${more} more.</li>` : ''}</ul>`;
 }
 
 async function storageText() {
@@ -48,7 +74,13 @@ export async function render(container) {
       <p class="muted small" id="last-backup">${esc(lastBackupText(settings.lastBackupAt))}</p>
       <h3>Restore</h3>
       <label class="btn file-btn">Choose backup file<input type="file" id="restore" accept="application/json,.json" hidden></label>
+      <p class="muted small">You will see what is in the file before anything changes. Photos are not part of a backup.</p>
       <p class="error" id="restore-error" role="alert" hidden></p>
+      <div id="undo-box" hidden>
+        <h3>Undo last restore</h3>
+        <p class="muted small" id="undo-text"></p>
+        <button class="btn" id="undo">Undo last restore</button>
+      </div>
     </section>
 
     <section class="card">
@@ -103,6 +135,86 @@ export async function render(container) {
   }
   paintStorage();
 
+  // ---------- restore and undo ----------
+  let sheet = null; // the open confirm sheet, closed if the user leaves this screen
+  const showError = (text) => {
+    const el = $('#restore-error');
+    if (el) { el.textContent = text; el.hidden = false; } else toast(text);
+  };
+
+  async function paintUndo() {
+    let info = null;
+    try { info = await getUndoInfo(); } catch { /* nothing to offer */ }
+    const box = $('#undo-box');
+    if (!box) return;
+    box.hidden = !info;
+    if (info) $('#undo-text').textContent = `This phone still has a copy of your data from just before the restore on ${whenText(info.savedAt)}.`;
+  }
+  paintUndo();
+
+  // Ask, then run `work`. Reloads when it worked, so every screen shows the new data.
+  function confirmSheet(html, { yes, busy, doneText, work }) {
+    let running = false;
+    sheet = openSheet(`${html}
+      <div class="btn-row"><button type="button" class="btn" data-sheet="close">Cancel</button>
+        <button type="button" class="btn danger" data-sheet="go">${esc(yes)}</button></div>`, {
+      onClose: () => { sheet = null; },
+      async onAction(name, close, btn) {
+        if (name !== 'go' || running) return;
+        running = true;
+        for (const b of btn.parentElement.children) b.disabled = true;
+        btn.textContent = busy;
+        try {
+          await work();
+          close();
+          toast(doneText);
+          setTimeout(() => location.reload(), 500);
+        } catch (ex) {
+          close();
+          showError(restoreErrorText(ex));
+        }
+      },
+    });
+    sheet.el.firstElementChild.scrollTop = 0; // opening focuses Cancel, which can scroll a long sheet down
+  }
+
+  async function chooseRestore(file) {
+    if (file.size > MAX_BACKUP_BYTES) { showError('That file is too big to be a Home Base backup.'); return; }
+    let text;
+    try { text = await file.text(); } catch { showError('Your phone could not open that file. Try again.'); return; }
+    const parsed = parseBackupText(text);
+    const checked = parsed.error ? parsed : checkBackup(parsed.obj);
+    if (checked.error) { showError(checked.error); return; }
+    let now; let undo;
+    try { [now, undo] = await Promise.all([countAll(), getUndoInfo()]); } catch (ex) { showError(restoreErrorText(ex)); return; }
+    if (!container.isConnected || !$('#restore')) return; // left the screen while the file was loading
+    const cmp = compareCounts(now, countRecords(checked.stores));
+    confirmSheet(`<h2>Replace this phone's data?</h2>
+      <p>Backup made: <b>${checked.exportedAt ? esc(whenText(checked.exportedAt)) : 'date unknown'}</b></p>
+      ${changeTable(cmp, 'After restore')}
+      ${warnings(cmp)}
+      ${notesHtml(checked.notes)}
+      <p class="small muted">A copy of what is on this phone now is saved first, so you can undo this in Settings.${undo ? ` It replaces the older undo copy from ${esc(whenText(undo.savedAt))}.` : ''} Your API key stays on this phone.</p>`, {
+      yes: 'Replace my data', busy: 'Restoring…', doneText: 'Backup restored', work: () => importAll(parsed.obj),
+    });
+  }
+
+  async function chooseUndo() {
+    let now; let info;
+    try { [now, info] = await Promise.all([countAll(), getUndoInfo()]); } catch (ex) { showError(restoreErrorText(ex)); return; }
+    if (!info) { paintUndo(); return; }
+    if (!$('#undo')) return;
+    const cmp = compareCounts(now, info.counts);
+    confirmSheet(`<h2>Undo the last restore?</h2>
+      <p>This puts back your data from just before the restore on <b>${esc(whenText(info.savedAt))}</b>.</p>
+      ${changeTable(cmp, 'After undo')}
+      ${warnings(cmp)}
+      <p class="error" style="margin:0">Anything you added or changed since then will be lost.</p>
+      <p class="small muted">To keep it, tap Cancel and download a backup first. Your API key stays on this phone.</p>`, {
+      yes: 'Undo restore', busy: 'Undoing…', doneText: 'Your earlier data is back', work: undoLastRestore,
+    });
+  }
+
   async function paintMap() {
     const st = await getMapStatus();
     const el = $('#map-status');
@@ -140,6 +252,9 @@ export async function render(container) {
         $('#last-backup').textContent = lastBackupText(when);
         toast('Backup saved');
       } catch (err) { toast(`Backup failed: ${err.message}`); }
+    } else if (id === 'undo') {
+      $('#restore-error').hidden = true;
+      if (!sheet) await chooseUndo();
     } else if (id === 'savekey') {
       const typed = $('#apikey').value.trim();
       if (!typed) { toast('Paste your key first'); return; }
@@ -208,7 +323,7 @@ export async function render(container) {
       $('#update-msg').textContent = r.error ? r.error : r.latest === r.current ? 'You have the latest version.' : `Version ${r.latest} found. Updating… the app will offer to reload.`;
     } else if (id === 'erase') {
       if ($('#erase-text').value !== 'ERASE') return;
-      await eraseAll();
+      try { await eraseAll(); } catch (ex) { toast(`Could not erase: ${ex.message}`); return; }
       try { sessionStorage.clear(); } catch { /* ignore */ }
       toast('All data erased');
       location.hash = '#/';
@@ -224,25 +339,10 @@ export async function render(container) {
       return;
     }
     if (e.target.id !== 'restore' || !e.target.files.length) return;
-    const err = $('#restore-error');
-    err.hidden = true;
+    $('#restore-error').hidden = true;
     const file = e.target.files[0];
-    e.target.value = '';
-    let obj;
-    try {
-      obj = JSON.parse(await file.text());
-    } catch {
-      err.textContent = 'That file is not a readable backup (it is not valid JSON).'; err.hidden = false; return;
-    }
-    if (!obj || obj.app !== 'home-base') { err.textContent = 'That file is not a Home Base backup.'; err.hidden = false; return; }
-    if (!confirm('Replace everything on this device with this backup?')) return;
-    try {
-      await importAll(obj);
-      toast('Backup restored');
-      setTimeout(() => location.reload(), 500);
-    } catch (ex) {
-      err.textContent = `Restore failed: ${ex.message}`; err.hidden = false;
-    }
+    e.target.value = ''; // so the same file can be chosen again
+    if (!sheet) await chooseRestore(file);
   };
 
   const onInput = (e) => {
@@ -253,6 +353,7 @@ export async function render(container) {
   container.addEventListener('change', onChange);
   container.addEventListener('input', onInput);
   cleanup = () => {
+    if (sheet) sheet.close();
     container.removeEventListener('click', onClick);
     container.removeEventListener('change', onChange);
     container.removeEventListener('input', onInput);

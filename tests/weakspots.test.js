@@ -120,15 +120,18 @@ test('t1d-no-plan: needs plan.backupBasalUnits; links to the person', () => {
   assert.ok(!get(spots(fullKit(), [person()]), 't1d-no-plan'));
 });
 
-test('insulin-open-old: 27 days is fine, 29 days is past the humalog limit of 28', () => {
+test('insulin-open-old: 27 days is fine, 28 days reaches the humalog limit of 28', () => {
   const p = [person()];
   const open = (type, days, o = {}) => insulin(type, { name: 'Humalog vial', opened: true, openedAt: dateDaysAgo(days), ...o });
   assert.equal(ROOM_TEMP_DAYS.humalog, 28);
   assert.ok(!get(spots([...fullKit(), open('humalog', 27)], p), 'insulin-open-old'));
-  assert.ok(!get(spots([...fullKit(), open('humalog', 28)], p), 'insulin-open-old'));
+  assert.ok(get(spots([...fullKit(), open('humalog', 28)], p), 'insulin-open-old'), 'same day the runway stops counting it');
+  // a Humulin N pen has a shorter limit than the vial
+  assert.ok(get(spots([...fullKit(), open('humulin_n', 14, { unit: 'pen' })], p), 'insulin-open-old'));
+  assert.ok(!get(spots([...fullKit(), open('humulin_n', 14)], p), 'insulin-open-old'));
   const w = get(spots([...fullKit(), open('humalog', 29)], p), 'insulin-open-old');
   assert.equal(w.severity, 'amber');
-  assert.equal(w.title, 'Humalog vial: opened 29 days ago, past its in-use limit');
+  assert.equal(w.title, 'Humalog vial: opened 29 days ago, at or past its in-use limit');
   // limits differ by type: levemir allows 42
   assert.ok(!get(spots([...fullKit(), open('levemir', 40)], p), 'insulin-open-old'));
   assert.ok(get(spots([...fullKit(), open('levemir', 43)], p), 'insulin-open-old'));
@@ -138,6 +141,17 @@ test('insulin-open-old: 27 days is fine, 29 days is past the humalog limit of 28
   // one weak spot for several old items
   const two = spots([...fullKit(), open('humalog', 40), open('lantus', 50, { name: 'Lantus pen' })], p);
   assert.equal(two.filter((x) => x.id === 'insulin-open-old').length, 1);
+});
+
+test('insulin-open-old: warns on exactly the day the runway stops counting it', () => {
+  const people = [t1dPerson({ usesPump: true })];
+  for (const [type, unit] of [['humalog', 'vial'], ['tresiba', 'pen'], ['humulin_n', 'pen'], ['levemir', 'vial'], ['toujeo', 'pen'], ['novolin', 'pen'], [null, 'vial']]) {
+    for (let d = 10; d < 60; d += 1) {
+      const it = insulin(type, { unit, opened: true, openedAt: dateDaysAgo(d) });
+      const counted = computeRunway([it], people, [], DEFAULT_SETTINGS, NOW).resources.find((x) => x.key === 'insulin').supply > 0;
+      assert.equal(!!get(spots([it], people), 'insulin-open-old'), !counted, `${type} ${unit} day ${d}`);
+    }
+  }
 });
 
 test('water-low: red under 14 days, fine at 14', () => {

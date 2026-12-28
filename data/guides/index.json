@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-02T19:45:59.343Z",
+  "generatedAt": "2026-12-28T03:32:09.815Z",
   "guides": [
     {
       "id": "water-hidden-sources",
@@ -192,7 +192,7 @@
       "id": "hazard-extreme-heat",
       "title": "Extreme heat",
       "category": "hazards",
-      "summary": "Above 90°F for 2 to 3 days. Fans don't cool you above 95°F. Know heat stroke (above 103°F) and when to call 911.",
+      "summary": "Above 90°F for 2 to 3 days. Do not use a fan if it is above 90°F indoors. Know heat stroke (above 103°F) and when to call 911.",
       "emergency": false,
       "medical": true,
       "kinds": []
@@ -479,6 +479,15 @@
       "title": "Hands-only CPR and AED (adults)",
       "category": "firstaid",
       "summary": "Call 911, push hard and fast in the center of the chest, and use an AED as soon as you have one. Training matters.",
+      "emergency": true,
+      "medical": true,
+      "kinds": []
+    },
+    {
+      "id": "firstaid-heart-stroke",
+      "title": "Heart attack and stroke",
+      "category": "firstaid",
+      "summary": "Know the signs, call 911 right away, and write down the time it started. Check blood sugar if the person has diabetes.",
       "emergency": true,
       "medical": true,
       "kinds": []

@@ -74,7 +74,7 @@ export function buildPrompt(kinds = KINDS) {
     '  - Water: `water_gal` per unit. A case of 24 x 16.9 fl oz with unit "case" is 3.17.',
     '  - Fuel: an 8 oz butane canister is about 1.5 hours; a 1 lb propane cylinder is about 2 hours on high. Put it in `fuel_hours`.',
     '  - Countables (test strips, sensors, pods, pills or doses, toilet-paper rolls, batteries): `count` per box or pack, read from the label.',
-    '  - Insulin: `insulin_units` per vial (usually 1000) or pen (usually 300), plus `insulinType`.',
+    '  - Insulin: `insulin_units` per vial (usually 1000) or pen (usually 300), plus `insulinType`. For Humulin N or Novolin pens use the `_pen` type.',
     '  - Use null for any number that does not apply or that you cannot determine.',
     '- Pick `kind` from the list below, and set `category` to that kind\'s category. If nothing fits, use `<category>_other`.',
     '- `expires`: only when a date is printed AND you can read it, as YYYY-MM-DD. A month-only date such as "MAR 2027" means the last day of that month. Never guess a date. When no date is visible, leave `expires` null and give the typical unopened shelf life in `shelfLifeMonths`.',

@@ -1,5 +1,7 @@
 // More menu (#/more)
 const ROWS = [
+  { href: '#/tools', icon: '⏱️', title: 'Emergency tools', sub: '15-minute low timer, CPR beat, water calculator, light' },
+  { href: '#/upkeep', icon: '🔁', title: 'Upkeep', sub: 'What to test, rotate and recharge, and when' },
   { href: '#/household', icon: '👨‍👩‍👧', title: 'Household', sub: 'People, medications, pets' },
   { href: '#/comms', icon: '📻', title: 'Comms & Radio', sub: 'Listen, family plan, Meshtastic, ham' },
   { href: '#/plans', icon: '📋', title: 'Plans & Checklists', sub: "Go to Gram's, packing lists, scenarios" },

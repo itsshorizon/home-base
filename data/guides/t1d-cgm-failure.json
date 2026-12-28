@@ -16,7 +16,9 @@
     { "title": "NIDDK - Continuous Glucose Monitoring", "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/managing-diabetes/continuous-glucose-monitoring" },
     { "title": "CDC - Managing Sick Days (diabetes)", "url": "https://www.cdc.gov/diabetes/living-with/managing-sick-days.html" },
     { "title": "MedlinePlus - Diabetes: when you are sick", "url": "https://medlineplus.gov/ency/patientinstructions/000079.htm" },
-    { "title": "Omnipod - Podder Resource Guide", "url": "https://www.omnipod.com/current-podders/resources/omnipod-system/podder-resource-guide" }
+    { "title": "Omnipod - Podder Resource Guide", "url": "https://www.omnipod.com/current-podders/resources/omnipod-system/podder-resource-guide" },
+    {"title": "FDA - Recall of certain FreeStyle Libre 3 and Libre 3 Plus sensors (Class I, 2026)", "url": "https://www.fda.gov/medical-devices/medical-device-recalls-and-early-alerts/glucose-monitor-sensor-recall-abbott-diabetes-care-removes-certain-freestyle-libre-3-and-freestyle"},
+    {"title": "Dexcom - Provider FAQs (G7 and G7 15 Day)", "url": "https://provider.dexcom.com/support/faqs"}
   ],
   "blocks": [
     { "type": "warning", "text": "**Use your meter, not the CGM, to decide on treatment** whenever the CGM shows no number or no arrow, whenever your symptoms do not match the number, and during warm-up. Never ignore symptoms of a low or a high." },
@@ -37,23 +39,26 @@
     { "type": "t1dplan" },
     { "type": "h", "text": "Dexcom G7: common messages" },
     { "type": "table", "headers": ["Message or situation", "What to do"], "rows": [
-      ["Warm-up (new sensor)", "Takes about 30 minutes. No readings or alerts until it finishes. Use your meter."],
+      ["Warm-up (new sensor)", "G7: about 30 minutes. G7 15 Day: about 60 minutes. No readings or alerts until it finishes. Use your meter."],
       ["Signal Loss", "Wait up to 30 minutes. Keep the app open, turn Bluetooth off and back on, keep the phone or receiver close and on the same side of your body with nothing between you, and restart the phone and app. Each step can take up to 5 minutes. If it lasts more than 30 minutes, contact Dexcom support."],
       ["Brief Sensor Issue", "Do not remove the sensor. Use your meter. It usually fixes itself within 3 hours. If it lasts longer than 3 hours, contact support."],
       ["Sensor Failed", "No readings or alerts until you start a new sensor. Remove it and start a new one."],
-      ["Replace Sensor Now", "A G7 sensor session lasts up to 10 days plus a 12-hour grace period. After that you get no readings until a new sensor is started."],
+      ["Replace Sensor Now", "A G7 sensor lasts up to 10 days. A G7 15 Day lasts up to 15 days. Both add a 12-hour grace period. After that you get no readings until a new sensor is started."],
       ["Reading looks wrong", "If symptoms do not match, use the meter. Replace the sensor and contact support if readings stay inaccurate or mismatched for several hours."]
     ] },
     { "type": "source", "n": 1 },
+    { "type": "source", "n": 11 },
     { "type": "p", "text": "Dexcom says a sensor and a meter can legitimately differ, especially after eating, taking insulin or exercising, since the sensor lags by about 4 minutes, and in the first 24 hours of a new sensor. Make sure you are not lying on the sensor. For readings of 70 mg/dL or higher the sensor may read up or down by 20%. Below 70, the gap can be up to 20 mg/dL." },
     { "type": "source", "n": 3 },
     { "type": "h", "text": "FreeStyle Libre" },
+    { "type": "warning", "text": "**Recall (FDA, February 2026):** some Libre 3 and Libre 3 Plus sensors read lower than your real sugar. While you have internet, check every sensor's serial number at FreeStyleCheck.com, including your spares. Do not use one that is listed. Confirm a surprising low with your meter before you skip insulin." },
+    { "type": "source", "n": 10 },
     { "type": "list", "items": [
       "Libre 3 and Libre 2: you cannot use sensor values to make treatment decisions during the first 12 hours of wear. Confirm with a fingerstick.",
       "Use a fingerstick any time readings do not match symptoms, glucose is changing rapidly, no number or no trend arrow shows, or the Check Blood Glucose symbol appears.",
       "A loose sensor or a tip coming out of the skin can cause no readings or false lows. Remove it and apply a new one. Do not try to reinsert the old one.",
       "If a sensor error appears, replace the sensor. If you have no spare, use another method (your meter) to check glucose.",
-      "Do not use a sensor that is damaged, opened or expired."
+      "Do not use a sensor that is damaged, opened or expired.", "Vitamin C can make readings wrong. Stay at or under 500 mg a day with Libre 2, or 1,000 mg a day with Libre 3. Watch for it in cold remedies."
     ] },
     { "type": "source", "n": 5 },
     { "type": "tip", "text": "Dexcom G7: a standard or maximum acetaminophen dose of 1 gram (1,000 mg) every 6 hours is fine with the sensor, but more than that in an adult may make readings look higher than they really are. Another drug, hydroxyurea, also makes readings read high, and Dexcom says not to use the G7 for treatment decisions if you take it. Other CGMs differ, so check your own user guide." },

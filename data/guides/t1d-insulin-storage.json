@@ -12,22 +12,30 @@
     { "title": "Eli Lilly - HUMALOG prescribing information (section 16.2 Storage and Handling)", "url": "https://pi.lilly.com/us/humalog-pen-pi.pdf" },
     { "title": "CDC - Managing Insulin in an Emergency", "url": "https://www.cdc.gov/diabetes/articles/managing-insulin-in-emergency.html" },
     { "title": "FRIO insulin travel wallet instruction leaflet", "url": "https://cdn.shopify.com/s/files/1/1922/6045/files/frio_insulin_travel_wallet_instruction_leaflet_-_english.pdf" },
-    { "title": "Tandem Diabetes Care - Troubleshooting Your Glucose (resource sheet)", "url": "https://assets.ctfassets.net/k5s5iz8jouwn/1vOfVN9xJzBtQgOdWEQWoi/da058cf98f79bd096a8430ddd9eb3209/hyperglycemia-collateral-diabetes-resource-sheet-ml-1005717_b.pdf" }
+    { "title": "Tandem Diabetes Care - Troubleshooting Your Glucose (resource sheet)", "url": "https://assets.ctfassets.net/k5s5iz8jouwn/1vOfVN9xJzBtQgOdWEQWoi/da058cf98f79bd096a8430ddd9eb3209/hyperglycemia-collateral-diabetes-resource-sheet-ml-1005717_b.pdf" },
+    {"title": "DailyMed - HUMULIN N vial and KwikPen label", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f6edd793-440b-40c2-96b5-c16133b7a921"},
+    {"title": "DailyMed - NOVOLIN N vial and FlexPen label", "url": "https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=82f1445c-b2c6-445a-82cf-ba8825fac776"},
+    {"title": "FDA - APIDRA prescribing information (2022)", "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2022/021629s042lbl.pdf"}
   ],
   "blocks": [
     { "type": "warning", "text": "**Never use insulin that has been frozen.** When you cool insulin with ice, keep it from touching the ice so it cannot freeze. Keep it out of direct heat and sunlight, and do not leave it in a parked car." },
     { "type": "source", "n": 1 },
     { "type": "h", "text": "How long insulin lasts" },
-    {"type": "figure", "src": "img/guides/t1d-insulin-temps.svg", "alt": "Insulin temperature limits on a thermometer. In a pump reservoir, never above 98.6 degrees Fahrenheit, and change it at least every 7 days. Above 86 degrees Fahrenheit insulin loses strength the longer it is exposed, so if you must use it, check your blood sugar more often. Vials or cartridges kept out of the fridge, opened or not: 59 to 86 degrees Fahrenheit, up to 28 days, per FDA emergency guidance. Unopened insulin in the fridge: 36 to 46 degrees Fahrenheit, until the expiration date. Insulin that was frozen at any point: do not use it. Never leave insulin in a parked car, keep it out of direct heat and sunlight, and keep a barrier between it and ice or cold packs so it cannot freeze. Your insulin's package is the final word.", "caption": "Temperature limits from the table below."},
+    {"type": "figure", "src": "img/guides/t1d-insulin-temps.svg", "alt": "Insulin temperature limits on a thermometer. In a pump reservoir, never above 98.6 degrees Fahrenheit, and change it as often as your pump manual and insulin label say. Some need it every 2 days. Above 86 degrees Fahrenheit insulin loses strength the longer it is exposed, so if you must use it, check your blood sugar more often. Vials or cartridges kept out of the fridge, opened or not: 59 to 86 degrees Fahrenheit, up to 28 days, per FDA emergency guidance. Humulin N pens: 14 days only. Unopened insulin in the fridge: 36 to 46 degrees Fahrenheit, until the expiration date. Insulin that was frozen at any point: do not use it. Never leave insulin in a parked car, keep it out of direct heat and sunlight, and keep a barrier between it and ice or cold packs so it cannot freeze. Your insulin's package is the final word.", "caption": "Temperature limits from the table below."},
     { "type": "table", "headers": ["Situation", "Temperature", "How long"], "rows": [
       ["Unopened, in the fridge", "36 to 46°F", "Until the expiration date on the package"],
       ["Vials or cartridges kept out of the fridge, opened or not (FDA emergency guidance)", "59 to 86°F", "Up to 28 days"],
       ["Humalog (Lilly label): unopened or in use at room temperature", "Up to 86°F", "28 days total, counting unopened and in-use time together"],
       ["Above 86°F", "Hot", "It loses strength the longer it is exposed. In an emergency you may have to use it, so check your blood sugar more often."],
       ["Frozen at any point", "Below freezing", "Do not use it"],
-      ["In an insulin pump reservoir (Humalog label)", "Never above 98.6°F", "Change at least every 7 days, or sooner if your pump manual says so"]
+      ["**Humulin N KwikPen** (Lilly label): unopened or in use", "Up to 86°F", "**14 days total.** This is shorter than the 28-day rule."],
+      ["Novolin N (Novo label), out of the fridge", "FlexPen up to 86°F. Vial up to 77°F only.", "FlexPen: 28 days. Vial: 42 days."],
+      ["In an insulin pump reservoir", "Never above 98.6°F", "Depends on the insulin and the pump. Apidra: at least every 48 hours. Humalog: at least every 7 days. If your pump manual gives a shorter time, use that."]
     ] },
     { "type": "source", "n": 1 },
+    { "type": "source", "n": 6 },
+    { "type": "source", "n": 7 },
+    { "type": "source", "n": 8 },
     { "type": "tip", "text": "These are the general FDA numbers and one brand's label. Other insulins, and newer products, can differ. The package insert or the box for your insulin is the final word. Pens and cartridges in use are usually kept at room temperature, not in the fridge. Check your own." },
     { "type": "source", "n": 2 },
     { "type": "p", "text": "FDA also says that infusion set parts (reservoir, tubing, cannula) should be thrown out after 48 hours unless your pump's instructions say otherwise." },
@@ -41,7 +49,7 @@
     ] },
     { "type": "source", "n": 3 },
     { "type": "h", "text": "FRIO-type evaporative wallets" },
-    { "type": "p", "text": "The FRIO maker says its wallet keeps insulin at 64.4 to 78.8°F for at least 45 hours, even when the air around it is 100°F. It cools by evaporation, so it must be able to breathe." },
+    { "type": "p", "text": "The FRIO maker says its wallet keeps insulin at 64.4 to 78.8°F for at least 45 hours, even when the air around it is 100°F. It cools by evaporation, so it must be able to breathe. That is room temperature, not fridge temperature. **The room-temperature day limit still counts** while insulin is in it." },
     { "type": "steps", "items": [
       "Make sure the insulin is already at the temperature its maker recommends before it goes in the wallet.",
       "Soak the inner wallet in cold water. Soak time depends on size: Mini 2 to 3 minutes; Individual, Duo or Pump 8 to 10; Small or Injector 12 to 14; Large 14 to 18. Over-soaking ruins it, so time it.",

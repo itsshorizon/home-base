@@ -854,7 +854,7 @@
       "why": "NWS Wakefield page names it for 'Piedmont Region including the City of Richmond' but no opened source lists Henrico for it; the NWS county-coverage table loads by JavaScript and returned empty."
     },
     {
-      "claim": "Richmond-area 'major news/talk' stations beyond WRVA",
+      "flags": [], "claim": "Richmond-area 'major news/talk' stations beyond WRVA",
       "why": "Only WRVA was confirmed (EAS plan + Wikipedia). WRNL 910 AM / 105.1 FM is sports, not news."
     },
     {
@@ -874,7 +874,7 @@
       "why": "No Henrico RACES page found; henrico.us pages returned HTTP 403 to fetch. Only the 2014 ARES creation was confirmed (NACo)."
     },
     {
-      "claim": "Primary SKYWARN net repeater for central Virginia",
+      "flags": [], "claim": "Primary SKYWARN net repeater for central Virginia",
       "why": "A search snippet called W4RAT 442.55 the primary SKYWARN repeater, but I did not open a page that states it. W4RAT is listed SKYWARN-affiliated on RepeaterBook."
     },
     {
